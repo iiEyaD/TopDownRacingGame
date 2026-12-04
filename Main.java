@@ -1,5 +1,6 @@
 import UI.GameScene;
 import UI.MenuScene;
+import UI.NameScene;
 import javafx.application.Application;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
@@ -9,12 +10,8 @@ import javafx.scene.input.KeyEvent;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 
-/**
- * Entry point + scene switcher. Owner: team leader.
- * Other teammates should NOT edit this file.
- *
- * The game starts in full screen. Press F11 to toggle full screen.
- */
+// Entry point and scene switcher (team leader only). F11 toggles full screen.
+// Flow: Menu -> Names -> Race
 public class Main extends Application {
 
     private double width;
@@ -24,44 +21,56 @@ public class Main extends Application {
     private MenuScene menuScene;
     private GameScene gameScene;
 
+    // Remembered so the name fields are filled in again next time
+    private String player1Name = "";
+    private String player2Name = "";
+
     @Override
     public void start(Stage primaryStage) {
         this.primaryStage = primaryStage;
 
-        // Use the full size of the player's screen
         Rectangle2D screen = Screen.getPrimary().getBounds();
         width = screen.getWidth();
         height = screen.getHeight();
 
         primaryStage.setTitle("Top-Down Racing Game");
         primaryStage.setFullScreenExitHint("Press F11 to leave full screen");
-        // ESC is used by the game (back to menu), so don't let it exit full screen
-        primaryStage.setFullScreenExitKeyCombination(KeyCombination.NO_MATCH);
+        primaryStage.setFullScreenExitKeyCombination(KeyCombination.NO_MATCH); // ESC is used by the game
 
         showMenuScene();
         primaryStage.setFullScreen(true);
         primaryStage.show();
     }
 
-    /** Scene 1: the menu. */
+    // Scene 1: menu
     public void showMenuScene() {
         if (gameScene != null) gameScene.stop();
 
-        menuScene = new MenuScene(width, height, this::showGameScene);
+        menuScene = new MenuScene(width, height, this::showNameScene);
         switchTo(menuScene.getScene());
     }
 
-    /** Scene 2: the race. */
-    public void showGameScene() {
+    // Scene 2: enter player names
+    public void showNameScene() {
         if (menuScene != null) menuScene.stop();
 
-        // Later: pass menuScene.getPlayer1Car(), getPlayer2Car(), getLaps() into the race
+        NameScene nameScene = new NameScene(width, height, player1Name, player2Name,
+                this::showGameScene, this::showMenuScene);
+        switchTo(nameScene.getScene());
+    }
+
+    // Scene 3: race
+    public void showGameScene(String p1, String p2) {
+        player1Name = p1;
+        player2Name = p2;
+
+        // TODO: pass the chosen cars and laps from menuScene into the race
         gameScene = new GameScene(width, height, this::showMenuScene);
+        gameScene.setPlayerNames(p1, p2);
         switchTo(gameScene.getScene());
         gameScene.start();
     }
 
-    /** Sets the scene and makes F11 toggle full screen on it. */
     private void switchTo(Scene scene) {
         scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
             if (e.getCode() == KeyCode.F11) {

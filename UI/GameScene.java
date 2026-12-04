@@ -66,7 +66,20 @@ public class GameScene {
     public Pane getHudLayer() { return hudLayer; }
 
     /** The HUD, so Person 4/5 can call hud.setLap(...) when a checkpoint is passed. */
-    public Hud getHud() { return hud; }
+    public Hud getHud() {  return hud; }
+        private String player1Name = "Player 1";
+    private String player2Name = "Player 2";
+
+    public void setPlayerNames(String p1, String p2) {
+        player1Name = p1;
+        player2Name = p2;
+        // Temporary: shows the names through the HUD's vehicle label
+        hud.setVehicleName(1, p1 + " - Car 1");
+        hud.setVehicleName(2, p2 + " - Car 2");
+    }
+
+    public String getPlayer1Name() { return player1Name; }
+    public String getPlayer2Name() { return player2Name; }
 
     /** Starts the game loop. Main calls this after switching to this scene. */
     public void start() {
