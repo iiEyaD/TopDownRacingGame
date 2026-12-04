@@ -28,6 +28,8 @@ public class GameScene {
     private final Pane hudLayer = new Pane();  // HUD overlay (transparent)
     private AnimationTimer gameLoop;
     private final Hud hud;
+    private static final int COUNTDOWN_SECONDS = 5;
+    private boolean racing = false;   // false during the countdown: cars can't move
 
     /**
      * @param width        window width
@@ -66,24 +68,21 @@ public class GameScene {
     public Pane getHudLayer() { return hudLayer; }
 
     /** The HUD, so Person 4/5 can call hud.setLap(...) when a checkpoint is passed. */
-    public Hud getHud() {  return hud; }
-        private String player1Name = "Player 1";
-    private String player2Name = "Player 2";
+    public Hud getHud() { return hud; }
 
-    public void setPlayerNames(String p1, String p2) {
-        player1Name = p1;
-        player2Name = p2;
-        // Temporary: shows the names through the HUD's vehicle label
-        hud.setVehicleName(1, p1 + " - Car 1");
-        hud.setVehicleName(2, p2 + " - Car 2");
+    /** Called by Main with the car names chosen in the menu; shows them on the HUD. */
+    public void setPlayerNames(String player1Name, String player2Name) {
+        hud.setVehicleName(1, player1Name);
+        hud.setVehicleName(2, player2Name);
     }
-
-    public String getPlayer1Name() { return player1Name; }
-    public String getPlayer2Name() { return player2Name; }
 
     /** Starts the game loop. Main calls this after switching to this scene. */
     public void start() {
-        hud.startTimer();
+        racing = false;
+        hud.startCountdown(COUNTDOWN_SECONDS, () -> {
+            racing = true;
+            hud.startTimer();
+        });
         gameLoop = new AnimationTimer() {
             @Override
             public void handle(long now) {
@@ -95,12 +94,16 @@ public class GameScene {
 
     /** Stops the game loop. Main calls this when leaving the race. */
     public void stop() {
+        hud.cancelCountdown();
         hud.stopTimer();
+        racing = false;
         if (gameLoop != null) gameLoop.stop();
     }
 
     /** Called ~60 times per second. Teammates add their update calls here. */
     private void update(long now) {
+        if (!racing) return;   // countdown still running: no movement yet
+
         // TODO (Person 4): read InputHandler, move cars
         // TODO (Person 5): check checkpoints, obstacles, boosts
 

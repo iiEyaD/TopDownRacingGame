@@ -1,6 +1,9 @@
 package UI; // must match the folder name (your repo folder is "UI")
 
 import javafx.animation.AnimationTimer;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.util.Duration;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
@@ -30,6 +33,9 @@ public class Hud extends StackPane {
     private final int totalLaps;
     private final double maxSpeed;
 
+    private final Label countdownLabel = new Label();
+    private Timeline countdown;
+
     private AnimationTimer clock;
     private long startNanos;
     private boolean running = false;
@@ -54,6 +60,12 @@ public class Hud extends StackPane {
         } else {
             p2 = null;
         }
+
+        countdownLabel.setVisible(false);
+        countdownLabel.setStyle("-fx-font-size: 140px; -fx-font-weight: bold; -fx-text-fill: white;"
+                + "-fx-effect: dropshadow(gaussian, black, 12, 0.6, 0, 0);");
+        setAlignment(countdownLabel, Pos.CENTER);
+        getChildren().add(countdownLabel);
 
         setLap(1, 1);
         setLap(2, 1);
@@ -80,6 +92,34 @@ public class Hud extends StackPane {
         if (p == null) return;
         p.speed.setText(String.format("Speed: %d km/h", Math.round(kmh)));
         p.speedBar.setProgress(Math.max(0, Math.min(1, kmh / maxSpeed)));
+    }
+
+    /** Shows seconds..1 then "GO!", then calls onFinished (start the race / timer there). */
+    public void startCountdown(int seconds, Runnable onFinished) {
+        cancelCountdown();
+        final int[] left = {seconds};
+        countdownLabel.setText(String.valueOf(left[0]));
+        countdownLabel.setVisible(true);
+
+        countdown = new Timeline(new KeyFrame(Duration.seconds(1), e -> {
+            left[0]--;
+            if (left[0] > 0) {
+                countdownLabel.setText(String.valueOf(left[0]));
+            } else {
+                countdownLabel.setText("GO!");
+                if (onFinished != null) onFinished.run();
+                Timeline hide = new Timeline(new KeyFrame(Duration.seconds(0.8),
+                        ev -> countdownLabel.setVisible(false)));
+                hide.play();
+            }
+        }));
+        countdown.setCycleCount(seconds);
+        countdown.play();
+    }
+
+    public void cancelCountdown() {
+        if (countdown != null) countdown.stop();
+        countdownLabel.setVisible(false);
     }
 
     public void startTimer() {
