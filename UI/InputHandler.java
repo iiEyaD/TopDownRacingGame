@@ -5,8 +5,7 @@ import java.util.Set;
 import javafx.scene.Scene;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import racing.model.PlayerInput;
-
+import Models.PlayerInput;
 public class InputHandler {
      public enum Controls {
         PLAYER_1(KeyCode.W, KeyCode.S, KeyCode.A, KeyCode.D),

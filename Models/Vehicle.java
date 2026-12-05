@@ -1,7 +1,7 @@
 package Models;
 
-import org.w3c.dom.css.Rect;
-
+import Objects.Obstacle;
+import Objects.Rect;
 public abstract class Vehicle {
     public static final double HITBOX_SIZE = 26;
 
