@@ -1,13 +1,17 @@
 package UI;
+
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
+
+import Models.PlayerInput;
 import javafx.scene.Scene;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import Models.PlayerInput;
+
 public class InputHandler {
-     public enum Controls {
+
+    public enum Controls {
         PLAYER_1(KeyCode.W, KeyCode.S, KeyCode.A, KeyCode.D),
         PLAYER_2(KeyCode.UP, KeyCode.DOWN, KeyCode.LEFT, KeyCode.RIGHT);
 
@@ -33,7 +37,7 @@ public class InputHandler {
         }
     }
 
-    /** Uses event FILTERS so arrow keys are not swallowed by JavaFX focus traversal. */
+    // Event FILTERS so arrow keys are not swallowed by JavaFX focus traversal.
     public void attachTo(Scene scene) {
         scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
             if (gameKeys.contains(e.getCode())) {
@@ -47,8 +51,8 @@ public class InputHandler {
                 e.consume();
             }
         });
-        // Alt-tab safety: a key released while the window is unfocused would stay "stuck".
-        scene.windowProperty().addListener((obs, oldWindow, window) -> {
+        // If the window loses focus, release everything so no key gets stuck.
+        scene.windowProperty().addListener((obs, oldW, window) -> {
             if (window != null) {
                 window.focusedProperty().addListener((o, was, focused) -> {
                     if (!focused) pressed.clear();
@@ -57,16 +61,15 @@ public class InputHandler {
         });
     }
 
-    /** Copies the current key state of one player into the model's PlayerInput. */
+    // Copies the current key state of one player into the model's PlayerInput.
     public void fill(PlayerInput target, Controls controls) {
-        target.set(pressed.contains(controls.accelerate), pressed.contains(controls.brake),
-                   pressed.contains(controls.left), pressed.contains(controls.right));
+        target.setAccelerate(pressed.contains(controls.accelerate));
+        target.setBrake(pressed.contains(controls.brake));
+        target.setLeft(pressed.contains(controls.left));
+        target.setRight(pressed.contains(controls.right));
     }
 
     public boolean isPressed(KeyCode key) {
         return pressed.contains(key);
     }
 }
-
-
-
