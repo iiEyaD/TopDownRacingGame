@@ -1,6 +1,10 @@
 package UI;
-import Models.VehicleType;
+
 import java.util.function.Consumer;
+import Models.RaceConfig;
+import Models.Track;
+import Models.Vehicle;
+import Models.VehicleType;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -14,14 +18,9 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
-import racing.model.RaceConfig;
-import racing.model.Track;
-import racing.model.Vehicle;
-import racing.model.VehicleType;
 
 public class SelectionView {
-
-    rivate final Consumer<RaceConfig> onStart;
+    private final Consumer<RaceConfig> onStart;
 
     public SelectionView(Consumer<RaceConfig> onStart) {
         this.onStart = onStart;
@@ -31,35 +30,32 @@ public class SelectionView {
         Label title = new Label("TOP-DOWN RACING");
         title.setFont(Font.font("System", FontWeight.BOLD, 44));
         title.setTextFill(Color.WHITE);
-
         ComboBox<VehicleType> box1 = vehicleBox();
         ComboBox<VehicleType> box2 = vehicleBox();
         box2.setValue(VehicleType.BIKE);
-
-        StatsPanel stats1 = new StatsPanel("Player 1   (W / A / S / D)", Color.CRIMSON, box1);
-        StatsPanel stats2 = new StatsPanel("Player 2   (Arrow keys)", Color.DODGERBLUE, box2);
+        StatsPanel stats1 = new StatsPanel("Player 1 (W / A / S / D)", Color.CRIMSON,
+                box1);
+        StatsPanel stats2 = new StatsPanel("Player 2 (Arrow keys)", Color.DODGERBLUE,
+                box2);
         box1.valueProperty().addListener((o, a, b) -> stats1.show(b));
         box2.valueProperty().addListener((o, a, b) -> stats2.show(b));
         stats1.show(box1.getValue());
         stats2.show(box2.getValue());
-
-        ComboBox<Integer> lapsBox = new ComboBox<>(FXCollections.observableArrayList(1, 3, 5));
+        ComboBox<Integer> lapsBox = new ComboBox<>(FXCollections.observableArrayList(1,
+                3, 5));
         lapsBox.setValue(3);
         Label lapsLabel = new Label("Number of laps:");
         lapsLabel.setTextFill(Color.WHITE);
         lapsLabel.setFont(Font.font(18));
         HBox lapsRow = new HBox(12, lapsLabel, lapsBox);
         lapsRow.setAlignment(Pos.CENTER);
-
         Button start = new Button("Start Race");
         start.setFont(Font.font("System", FontWeight.BOLD, 22));
         start.setStyle("-fx-background-color: #2ecc71; -fx-text-fill: white; -fx-padding: 10 40 10 40;");
         start.setOnAction(e -> onStart.accept(
                 new RaceConfig(box1.getValue(), box2.getValue(), lapsBox.getValue())));
-
         HBox panels = new HBox(40, stats1, stats2);
         panels.setAlignment(Pos.CENTER);
-
         VBox root = new VBox(28, title, panels, lapsRow, start);
         root.setAlignment(Pos.CENTER);
         root.setPadding(new Insets(30));
@@ -74,10 +70,9 @@ public class SelectionView {
         return box;
     }
 
-    /** Card showing the stats of the currently selected vehicle. */
+    // Card showing the stats of the currently selected vehicle.
     private static class StatsPanel extends VBox {
-        private static final double SPEED_REF = 400, ACCEL_REF = 250;
-
+        private static final double SPEED_REF = 450, ACCEL_REF = 280;
         private final Label special = new Label();
         private final ProgressBar speedBar = new ProgressBar();
         private final ProgressBar accelBar = new ProgressBar();
@@ -89,18 +84,16 @@ public class SelectionView {
             setAlignment(Pos.TOP_CENTER);
             setPrefWidth(400);
             setStyle("-fx-background-color: #2f3640; -fx-background-radius: 12; "
-                    + "-fx-border-color: " + toHex(accent) + "; -fx-border-width: 3; -fx-border-radius: 12;");
-
+                    + "-fx-border-color: " + toHex(accent)
+                    + "; -fx-border-width: 3; -fx-border-radius: 12;");
             Label head = new Label(heading);
             head.setFont(Font.font("System", FontWeight.BOLD, 20));
             head.setTextFill(accent);
-
             special.setTextFill(Color.LIGHTGRAY);
             special.setWrapText(true);
-
             getChildren().addAll(head, box,
-                    row("Top speed", speedBar), row("Acceleration", accelBar), row("Handling", handlingBar),
-                    special);
+                    row("Top speed", speedBar), row("Acceleration", accelBar),
+                    row("Handling", handlingBar), special);
         }
 
         void show(VehicleType type) {
@@ -127,4 +120,3 @@ public class SelectionView {
         }
     }
 }
-
