@@ -1,122 +1,411 @@
 package UI;
 
+import java.util.Arrays;
 import java.util.function.Consumer;
+
 import Models.RaceConfig;
 import Models.Track;
 import Models.Vehicle;
 import Models.VehicleType;
-import javafx.collections.FXCollections;
+import javafx.animation.Animation;
+import javafx.animation.FadeTransition;
+import javafx.animation.ParallelTransition;
+import javafx.animation.Timeline;
+import javafx.animation.TranslateTransition;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.paint.CycleMethod;
+import javafx.scene.paint.LinearGradient;
+import javafx.scene.paint.Stop;
+import javafx.scene.shape.Circle;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import javafx.util.Duration;
 
+/** Premium garage-style vehicle and race configuration screen. */
 public class SelectionView {
+    private static final Color PLAYER_ONE = Color.web("#ff4968");
+    private static final Color PLAYER_TWO = Color.web("#40a5ff");
+
     private final Consumer<RaceConfig> onStart;
+    private Timeline ambientMotion;
 
     public SelectionView(Consumer<RaceConfig> onStart) {
         this.onStart = onStart;
     }
 
     public Scene createScene() {
-        Label title = new Label("TOP-DOWN RACING");
-        title.setFont(Font.font("System", FontWeight.BOLD, 44));
+        StackPane screen = new StackPane();
+        screen.setPrefSize(Track.WIDTH, Track.HEIGHT);
+        screen.getChildren().add(createBackdrop());
+
+        Label kicker = new Label("RACE DIVISION  /  DRIVER CONFIGURATION");
+        kicker.setTextFill(Color.web("#87a8c7"));
+        kicker.setFont(Font.font("System", FontWeight.BOLD, 11));
+        kicker.setStyle("-fx-letter-spacing: 2px;");
+
+        Label title = new Label("CHOOSE YOUR MACHINE");
         title.setTextFill(Color.WHITE);
-        ComboBox<VehicleType> box1 = vehicleBox();
-        ComboBox<VehicleType> box2 = vehicleBox();
-        box2.setValue(VehicleType.BIKE);
-        StatsPanel stats1 = new StatsPanel("Player 1 (W / A / S / D)", Color.CRIMSON,
-                box1);
-        StatsPanel stats2 = new StatsPanel("Player 2 (Arrow keys)", Color.DODGERBLUE,
-                box2);
-        box1.valueProperty().addListener((o, a, b) -> stats1.show(b));
-        box2.valueProperty().addListener((o, a, b) -> stats2.show(b));
-        stats1.show(box1.getValue());
-        stats2.show(box2.getValue());
-        ComboBox<Integer> lapsBox = new ComboBox<>(FXCollections.observableArrayList(1,
-                3, 5));
-        lapsBox.setValue(3);
-        Label lapsLabel = new Label("Number of laps:");
-        lapsLabel.setTextFill(Color.WHITE);
-        lapsLabel.setFont(Font.font(18));
-        HBox lapsRow = new HBox(12, lapsLabel, lapsBox);
-        lapsRow.setAlignment(Pos.CENTER);
-        Button start = new Button("Start Race");
-        start.setFont(Font.font("System", FontWeight.BOLD, 22));
-        start.setStyle("-fx-background-color: #2ecc71; -fx-text-fill: white; -fx-padding: 10 40 10 40;");
-        start.setOnAction(e -> onStart.accept(
-                new RaceConfig(box1.getValue(), box2.getValue(), lapsBox.getValue())));
-        HBox panels = new HBox(40, stats1, stats2);
-        panels.setAlignment(Pos.CENTER);
-        VBox root = new VBox(28, title, panels, lapsRow, start);
-        root.setAlignment(Pos.CENTER);
-        root.setPadding(new Insets(30));
-        root.setStyle("-fx-background-color: #1e272e;");
-        return new Scene(root, Track.WIDTH, Track.HEIGHT);
+        title.setFont(Font.font("System", FontWeight.EXTRA_BOLD, 34));
+
+        Label subtitle = new Label("Two drivers. Two builds. One starting grid.");
+        subtitle.setTextFill(Color.web("#a9b9c9"));
+        subtitle.setFont(Font.font("System", 14));
+
+        VBox heading = new VBox(5, kicker, title, subtitle);
+        heading.setAlignment(Pos.CENTER_LEFT);
+
+        PlayerCard playerOne = new PlayerCard("01", "PLAYER 1", "W  /  A  /  S  /  D",
+                PLAYER_ONE, VehicleType.SPORTS_CAR);
+        PlayerCard playerTwo = new PlayerCard("02", "PLAYER 2", "ARROW KEYS",
+                PLAYER_TWO, VehicleType.BIKE);
+        HBox garages = new HBox(18, playerOne, playerTwo);
+        garages.setAlignment(Pos.CENTER);
+
+        Label lapsTitle = new Label("RACE DISTANCE");
+        lapsTitle.setTextFill(Color.web("#94a9bc"));
+        lapsTitle.setFont(Font.font("System", FontWeight.BOLD, 10));
+        lapsTitle.setStyle("-fx-letter-spacing: 1px;");
+
+        ComboBox<Integer> laps = new ComboBox<>();
+        laps.getItems().setAll(1, 3, 5);
+        laps.setValue(3);
+        laps.setPrefWidth(100);
+        laps.setPrefHeight(42);
+        laps.setStyle("-fx-background-color: #172738; -fx-border-color: #38516a;"
+                + "-fx-border-radius: 8; -fx-background-radius: 8; -fx-text-fill: white;");
+        laps.setButtonCell(new ListCell<>() {
+            @Override
+            protected void updateItem(Integer item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : item.toString());
+                setTextFill(Color.WHITE);
+                setStyle("-fx-background-color: transparent; -fx-text-fill: white;");
+            }
+        });
+        laps.setCellFactory(list -> new ListCell<>() {
+            @Override
+            protected void updateItem(Integer item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : item.toString());
+                setTextFill(Color.WHITE);
+                setStyle("-fx-background-color: #172738; -fx-text-fill: white;");
+            }
+        });
+
+        VBox lapPicker = new VBox(5, lapsTitle, laps);
+        lapPicker.setAlignment(Pos.CENTER_LEFT);
+
+        Button start = new Button("START RACE   ›");
+        start.setMinWidth(220);
+        start.setPrefHeight(52);
+        start.setFont(Font.font("System", FontWeight.EXTRA_BOLD, 15));
+        start.setTextFill(Color.web("#07130f"));
+        start.setStyle("-fx-background-color: linear-gradient(to right, #48e19a, #a5ff70);"
+                + "-fx-background-radius: 10; -fx-padding: 0 24 0 24; -fx-cursor: hand;");
+        start.setEffect(new DropShadow(22, Color.rgb(55, 233, 151, 0.28)));
+        start.setOnMouseEntered(e -> start.setScaleX(1.035));
+        start.setOnMouseExited(e -> start.setScaleX(1.0));
+        start.setOnMousePressed(e -> start.setScaleY(0.97));
+        start.setOnMouseReleased(e -> start.setScaleY(1.0));
+        start.setOnAction(e -> onStart.accept(new RaceConfig(
+                playerOne.getSelectedType(), playerTwo.getSelectedType(), laps.getValue())));
+
+        HBox footer = new HBox(24, lapPicker, start);
+        footer.setAlignment(Pos.CENTER);
+
+        VBox content = new VBox(18, heading, garages, footer);
+        content.setAlignment(Pos.CENTER);
+        content.setPadding(new Insets(26, 32, 26, 32));
+        content.setMaxWidth(1000);
+        content.setMaxHeight(700);
+        screen.getChildren().add(content);
+
+        Scene scene = new Scene(screen, Track.WIDTH, Track.HEIGHT);
+        attachAmbientMotion(scene);
+        return scene;
     }
 
-    private ComboBox<VehicleType> vehicleBox() {
-        ComboBox<VehicleType> box = new ComboBox<>(FXCollections.observableArrayList(VehicleType.values()));
-        box.setValue(VehicleType.SPORTS_CAR);
-        box.setPrefWidth(220);
-        return box;
+    private Pane createBackdrop() {
+        Pane backdrop = new Pane();
+        backdrop.setPrefSize(Track.WIDTH, Track.HEIGHT);
+        backdrop.setMouseTransparent(true);
+
+        Rectangle base = new Rectangle(Track.WIDTH, Track.HEIGHT);
+        base.setFill(new LinearGradient(0, 0, 1, 1, true, CycleMethod.NO_CYCLE,
+                new Stop(0, Color.web("#081421")),
+                new Stop(0.55, Color.web("#101f30")),
+                new Stop(1, Color.web("#172b3d"))));
+
+        Rectangle circuit = new Rectangle(70, 95, Track.WIDTH - 140, Track.HEIGHT - 190);
+        circuit.setArcWidth(120);
+        circuit.setArcHeight(120);
+        circuit.setFill(Color.TRANSPARENT);
+        circuit.setStroke(Color.rgb(126, 164, 196, 0.09));
+        circuit.setStrokeWidth(20);
+        circuit.getStrokeDashArray().setAll(24.0, 18.0);
+
+        Rectangle innerCircuit = new Rectangle(95, 120, Track.WIDTH - 190, Track.HEIGHT - 240);
+        innerCircuit.setArcWidth(100);
+        innerCircuit.setArcHeight(100);
+        innerCircuit.setFill(Color.TRANSPARENT);
+        innerCircuit.setStroke(Color.rgb(126, 164, 196, 0.055));
+        innerCircuit.setStrokeWidth(1.2);
+        innerCircuit.getStrokeDashArray().setAll(5.0, 12.0);
+
+        Circle glow = new Circle(6, Color.web("#42a5ff"));
+        glow.setLayoutX(Track.WIDTH - 105);
+        glow.setLayoutY(122);
+        glow.setEffect(new DropShadow(24, Color.web("#42a5ff")));
+
+        Circle glowTwo = new Circle(4, Color.web("#ff4968"));
+        glowTwo.setLayoutX(105);
+        glowTwo.setLayoutY(Track.HEIGHT - 120);
+        glowTwo.setEffect(new DropShadow(18, Color.web("#ff4968")));
+
+        backdrop.getChildren().addAll(base, circuit, innerCircuit, glow, glowTwo);
+        return backdrop;
     }
 
-    // Card showing the stats of the currently selected vehicle.
-    private static class StatsPanel extends VBox {
-        private static final double SPEED_REF = 450, ACCEL_REF = 280;
+    private void attachAmbientMotion(Scene scene) {
+        if (ambientMotion != null)
+            ambientMotion.stop();
+        Rectangle circuit = (Rectangle) ((Pane) ((StackPane) scene.getRoot())
+                .getChildren().get(0)).getChildren().get(1);
+        ambientMotion = new Timeline(
+                new KeyFrame(Duration.ZERO, new KeyValue(circuit.strokeDashOffsetProperty(), 0)),
+                new KeyFrame(Duration.seconds(24), new KeyValue(circuit.strokeDashOffsetProperty(), -120)));
+        ambientMotion.setCycleCount(Animation.INDEFINITE);
+        scene.windowProperty().addListener((obs, oldWindow, window) -> {
+            if (window != null) {
+                window.showingProperty().addListener((o, wasShowing, isShowing) -> {
+                    if (isShowing)
+                        ambientMotion.play();
+                    else
+                        ambientMotion.stop();
+                });
+                if (window.isShowing())
+                    ambientMotion.play();
+            }
+        });
+    }
+
+    private static final class PlayerCard extends VBox {
+        private static final VehicleType[] TYPES = VehicleType.values();
+        private static final double MAX_SPEED = Arrays.stream(TYPES)
+                .map(VehicleType::create).mapToDouble(Vehicle::getTopSpeed).max().orElse(1);
+        private static final double MAX_ACCELERATION = Arrays.stream(TYPES)
+                .map(VehicleType::create).mapToDouble(Vehicle::getAcceleration).max().orElse(1);
+
+        private final Color accent;
+        private final Label vehicleName = new Label();
         private final Label special = new Label();
         private final ProgressBar speedBar = new ProgressBar();
-        private final ProgressBar accelBar = new ProgressBar();
+        private final ProgressBar accelerationBar = new ProgressBar();
         private final ProgressBar handlingBar = new ProgressBar();
+        private final StackPane artworkSlot = new StackPane();
+        private final Button previous;
+        private final Button next;
+        private int typeIndex;
+        private ParallelTransition transition;
 
-        StatsPanel(String heading, Color accent, ComboBox<VehicleType> box) {
-            super(12);
-            setPadding(new Insets(20));
+        PlayerCard(String number, String playerName, String controls, Color accent,
+                VehicleType initialType) {
+            super(11);
+            this.accent = accent;
+            this.typeIndex = indexOf(initialType);
             setAlignment(Pos.TOP_CENTER);
-            setPrefWidth(400);
-            setStyle("-fx-background-color: #2f3640; -fx-background-radius: 12; "
-                    + "-fx-border-color: " + toHex(accent)
-                    + "; -fx-border-width: 3; -fx-border-radius: 12;");
-            Label head = new Label(heading);
-            head.setFont(Font.font("System", FontWeight.BOLD, 20));
-            head.setTextFill(accent);
-            special.setTextFill(Color.LIGHTGRAY);
+            setPadding(new Insets(17, 20, 16, 20));
+            setPrefWidth(452);
+            setMinWidth(0);
+            setPrefHeight(430);
+            setStyle("-fx-background-color: linear-gradient(to bottom right, #1a2938, #111d2a);"
+                    + "-fx-background-radius: 18; -fx-border-color: " + colorHex(accent)
+                    + "55; -fx-border-width: 1.2; -fx-border-radius: 18;");
+            setEffect(new DropShadow(22, Color.rgb(0, 0, 0, 0.28)));
+
+            Label index = new Label("DRIVER " + number);
+            index.setFont(Font.font("System", FontWeight.BOLD, 10));
+            index.setTextFill(Color.web("#8ea5b9"));
+            Label player = new Label(playerName);
+            player.setFont(Font.font("System", FontWeight.EXTRA_BOLD, 20));
+            player.setTextFill(accent);
+            VBox identity = new VBox(3, index, player);
+
+            Label controlBadge = new Label(controls);
+            controlBadge.setFont(Font.font("System", FontWeight.BOLD, 10));
+            controlBadge.setTextFill(Color.web("#d5e0ea"));
+            controlBadge.setPadding(new Insets(7, 10, 7, 10));
+            controlBadge.setStyle("-fx-background-color: rgba(255,255,255,0.07);"
+                    + "-fx-background-radius: 999;");
+            HBox cardHeader = new HBox(identity, spacer(), controlBadge);
+            cardHeader.setAlignment(Pos.CENTER_LEFT);
+
+            vehicleName.setFont(Font.font("System", FontWeight.BOLD, 17));
+            vehicleName.setTextFill(Color.WHITE);
+
+            previous = arrowButton("‹", "Previous vehicle");
+            next = arrowButton("›", "Next vehicle");
+            previous.setOnAction(e -> changeVehicle(-1));
+            next.setOnAction(e -> changeVehicle(1));
+
+            artworkSlot.setMinHeight(150);
+            artworkSlot.setPrefHeight(150);
+            artworkSlot.setMaxHeight(150);
+            artworkSlot.setMinWidth(250);
+            artworkSlot.getChildren().setAll(VehicleArtwork.create(TYPES[typeIndex], accent));
+            HBox carousel = new HBox(8, previous, artworkSlot, next);
+            carousel.setAlignment(Pos.CENTER);
+
+            VBox stats = new VBox(5,
+                    statRow("TOP SPEED", speedBar),
+                    statRow("ACCELERATION", accelerationBar),
+                    statRow("HANDLING", handlingBar));
+            VBox.setVgrow(stats, javafx.scene.layout.Priority.NEVER);
+
             special.setWrapText(true);
-            getChildren().addAll(head, box,
-                    row("Top speed", speedBar), row("Acceleration", accelBar),
-                    row("Handling", handlingBar), special);
+            special.setMinHeight(34);
+            special.setMaxWidth(Double.MAX_VALUE);
+            special.setFont(Font.font("System", 11));
+            special.setTextFill(Color.web("#bdcbd8"));
+            special.setPadding(new Insets(8, 10, 8, 10));
+            special.setStyle("-fx-background-color: rgba(255,255,255,0.045);"
+                    + "-fx-background-radius: 7; -fx-border-color: rgba(255,255,255,0.06);"
+                    + "-fx-border-radius: 7;");
+
+            getChildren().addAll(cardHeader, vehicleName, carousel, stats, special);
+            showType(TYPES[typeIndex]);
         }
 
-        void show(VehicleType type) {
-            Vehicle v = type.create();
-            speedBar.setProgress(v.getTopSpeed() / SPEED_REF);
-            accelBar.setProgress(v.getAcceleration() / ACCEL_REF);
-            handlingBar.setProgress(v.getHandling());
-            special.setText("Special: " + v.getSpecialEffect());
+        VehicleType getSelectedType() {
+            return TYPES[typeIndex];
         }
 
-        private HBox row(String text, ProgressBar bar) {
-            Label l = new Label(text);
-            l.setTextFill(Color.WHITE);
-            l.setPrefWidth(110);
-            bar.setPrefWidth(220);
-            HBox r = new HBox(10, l, bar);
-            r.setAlignment(Pos.CENTER_LEFT);
-            return r;
+        private void changeVehicle(int direction) {
+            if (transition != null && transition.getStatus() == Animation.Status.RUNNING)
+                return;
+
+            GroupHolder oldArtwork = new GroupHolder((javafx.scene.Group) artworkSlot.getChildren().get(0));
+            typeIndex = (typeIndex + direction + TYPES.length) % TYPES.length;
+            javafx.scene.Group incoming = VehicleArtwork.create(TYPES[typeIndex], accent);
+
+            incoming.setOpacity(0);
+            incoming.setTranslateX(direction * 64);
+            artworkSlot.getChildren().add(incoming);
+            showType(TYPES[typeIndex]);
+
+            Duration duration = Duration.millis(280);
+            previous.setDisable(true);
+            next.setDisable(true);
+            TranslateTransition moveOut = new TranslateTransition(duration, oldArtwork.node);
+            moveOut.setToX(-direction * 64);
+            FadeTransition fadeOut = new FadeTransition(duration, oldArtwork.node);
+            fadeOut.setToValue(0);
+            TranslateTransition moveIn = new TranslateTransition(duration, incoming);
+            moveIn.setToX(0);
+            FadeTransition fadeIn = new FadeTransition(duration, incoming);
+            fadeIn.setToValue(1);
+            transition = new ParallelTransition(moveOut, fadeOut, moveIn, fadeIn);
+            transition.setOnFinished(e -> {
+                artworkSlot.getChildren().setAll(incoming);
+                incoming.setTranslateX(0);
+                transition = null;
+                previous.setDisable(false);
+                next.setDisable(false);
+            });
+            transition.play();
         }
 
-        private static String toHex(Color c) {
+        private void showType(VehicleType type) {
+            Vehicle vehicle = type.create();
+            vehicleName.setText(type.toString());
+            speedBar.setProgress(clamp(vehicle.getTopSpeed() / MAX_SPEED));
+            accelerationBar.setProgress(clamp(vehicle.getAcceleration() / MAX_ACCELERATION));
+            handlingBar.setProgress(clamp(vehicle.getHandling()));
+            special.setText("SPECIAL  /  " + vehicle.getSpecialEffect());
+        }
+
+        private HBox statRow(String title, ProgressBar bar) {
+            Label label = new Label(title);
+            label.setMinWidth(95);
+            label.setFont(Font.font("System", FontWeight.BOLD, 9));
+            label.setTextFill(Color.web("#8fa5b8"));
+            bar.setMaxWidth(Double.MAX_VALUE);
+            bar.setPrefHeight(9);
+
+            bar.setStyle("-fx-accent: " + colorHex(accent) + ";"
+                    + "-fx-control-inner-background: rgba(255,255,255,0.09);"
+                    + "-fx-background-radius: 8; -fx-border-radius: 8;");
+            HBox row = new HBox(12, label, bar);
+            row.setAlignment(Pos.CENTER_LEFT);
+            HBox.setHgrow(bar, javafx.scene.layout.Priority.ALWAYS);
+            return row;
+        }
+
+        private Button arrowButton(String symbol, String accessibleText) {
+            Button button = new Button(symbol);
+            button.setAccessibleText(accessibleText);
+            button.setFont(Font.font("System", FontWeight.LIGHT, 34));
+            button.setTextFill(Color.web("#eaf2f8"));
+            button.setMinSize(38, 54);
+            button.setPrefSize(38, 54);
+            button.setStyle("-fx-background-color: rgba(255,255,255,0.055);"
+                    + "-fx-background-radius: 10; -fx-border-color: rgba(255,255,255,0.08);"
+                    + "-fx-border-radius: 10; -fx-cursor: hand; -fx-padding: 0;");
+            button.setOnMouseEntered(e -> button.setStyle("-fx-background-color: "
+                    + colorHex(accent) + "33; -fx-background-radius: 10; -fx-border-color: "
+                    + colorHex(accent) + "; -fx-border-radius: 10; -fx-cursor: hand; -fx-padding: 0;"));
+            button.setOnMouseExited(e -> button.setStyle("-fx-background-color: rgba(255,255,255,0.055);"
+                    + "-fx-background-radius: 10; -fx-border-color: rgba(255,255,255,0.08);"
+                    + "-fx-border-radius: 10; -fx-cursor: hand; -fx-padding: 0;"));
+            return button;
+        }
+
+        private int indexOf(VehicleType type) {
+            for (int i = 0; i < TYPES.length; i++)
+                if (TYPES[i] == type)
+                    return i;
+            return 0;
+        }
+
+        private static double clamp(double value) {
+            return Math.max(0, Math.min(1, value));
+        }
+
+        private static Region spacer() {
+            Region region = new Region();
+            HBox.setHgrow(region, javafx.scene.layout.Priority.ALWAYS);
+            return region;
+        }
+
+        private static String colorHex(Color color) {
             return String.format("#%02x%02x%02x",
-                    (int) (c.getRed() * 255), (int) (c.getGreen() * 255), (int) (c.getBlue() * 255));
+                    (int) (color.getRed() * 255), (int) (color.getGreen() * 255),
+                    (int) (color.getBlue() * 255));
+        }
+
+        private static final class GroupHolder {
+            final javafx.scene.Group node;
+
+            GroupHolder(javafx.scene.Group node) {
+                this.node = node;
+            }
         }
     }
 }
