@@ -39,7 +39,7 @@ final class VehicleArtwork {
         vehicle.getChildren().addAll(groundGlow, shadow);
 
         if (type == VehicleType.SPORTS_CAR)
-            buildSportsCar(vehicle, accent);
+            buildCarFromTruckDesign(vehicle, accent);
         else if (type == VehicleType.TRUCK)
             buildTruck(vehicle, accent);
         else
@@ -50,54 +50,8 @@ final class VehicleArtwork {
         return vehicle;
     }
 
-    private static void buildSportsCar(Group g, Color accent) {
-        addWheel(g, -42, -42, 17, 37);
-        addWheel(g, 25, -42, 17, 37);
-        addWheel(g, -42, 25, 17, 37);
-        addWheel(g, 25, 25, 17, 37);
-
-        Path shell = new Path(
-                new MoveTo(0, -82), new CubicCurveTo(22, -79, 31, -63, 37, -45),
-                new LineTo(46, -13), new CubicCurveTo(52, 4, 49, 34, 40, 53),
-                new LineTo(29, 72), new CubicCurveTo(21, 83, 12, 86, 0, 86),
-                new CubicCurveTo(-12, 86, -21, 83, -29, 72), new LineTo(-40, 53),
-                new CubicCurveTo(-49, 34, -52, 4, -46, -13), new LineTo(-37, -45),
-                new CubicCurveTo(-31, -63, -22, -79, 0, -82), new ClosePath());
-        shell.setFill(paint(accent, accent.brighter()));
-        shell.setStroke(Color.rgb(255, 255, 255, 0.68));
-        shell.setStrokeWidth(1.5);
-        shell.setEffect(new DropShadow(10, Color.rgb(0, 0, 0, 0.35)));
-        g.getChildren().add(shell);
-
-        Path hood = new Path(new MoveTo(-24, -47), new QuadCurveTo(0, -60, 24, -47),
-                new LineTo(19, -27), new QuadCurveTo(0, -33, -19, -27), new ClosePath());
-        hood.setFill(accent.brighter().deriveColor(0, 0.85, 1.22, 0.9));
-        hood.setStroke(Color.rgb(255, 255, 255, 0.22));
-        g.getChildren().add(hood);
-
-        Path windshield = new Path(new MoveTo(-26, -20), new QuadCurveTo(0, -31, 26, -20),
-                new LineTo(22, 11), new QuadCurveTo(0, 20, -22, 11), new ClosePath());
-        windshield.setFill(paint(GLASS, Color.web("#335a73")));
-        windshield.setStroke(Color.rgb(219, 241, 255, 0.55));
-        g.getChildren().add(windshield);
-
-        Path rearGlass = new Path(new MoveTo(-19, 23), new QuadCurveTo(0, 30, 19, 23),
-                new LineTo(15, 44), new QuadCurveTo(0, 49, -15, 44), new ClosePath());
-        rearGlass.setFill(paint(Color.web("#172d3e"), Color.web("#28465d")));
-        rearGlass.setStroke(Color.rgb(219, 241, 255, 0.4));
-        g.getChildren().add(rearGlass);
-
-        addStripe(g, -3, -53, 2, 26, Color.rgb(255, 255, 255, 0.75));
-        addStripe(g, 2, -53, 2, 26, accent.brighter());
-        addHeadlight(g, -26, -67, -1);
-        addHeadlight(g, 26, -67, 1);
-        addTailLight(g, -23, 65);
-        addTailLight(g, 23, 65);
-        addSideHighlight(g, -31, -6, accent.brighter());
-        addSideHighlight(g, 31, -6, accent.brighter());
-    }
-
-    private static void buildTruck(Group g, Color accent) {
+    /** Reuses the original pickup artwork in the car slot, as requested. */
+    private static void buildCarFromTruckDesign(Group g, Color accent) {
         addWheel(g, -48, -39, 19, 38);
         addWheel(g, 29, -39, 19, 38);
         addWheel(g, -48, 29, 19, 38);
@@ -129,7 +83,8 @@ final class VehicleArtwork {
         cabin.setStroke(Color.rgb(255, 255, 255, 0.38));
         g.getChildren().add(cabin);
 
-        Rectangle bed = rounded(-29, 31, 58, 34, 5, paint(Color.web("#121d27"), Color.web("#263744")));
+        Rectangle bed = rounded(-29, 31, 58, 34, 5,
+                paint(Color.web("#121d27"), Color.web("#263744")));
         bed.setStroke(Color.rgb(231, 243, 251, 0.58));
         bed.setStrokeWidth(1.3);
         Rectangle bedInset = rounded(-22, 36, 44, 24, 3, Color.rgb(8, 17, 27, 0.72));
@@ -142,6 +97,86 @@ final class VehicleArtwork {
         addHeadlight(g, 27, -69, 1);
         addTailLight(g, -33, 68);
         addTailLight(g, 33, 68);
+    }
+
+    private static void buildTruck(Group g, Color accent) {
+        // A long, wide box truck: separate cab, high-sided cargo body and tandem rear axles.
+        addWheel(g, -48, -47, 17, 34);
+        addWheel(g, 31, -47, 17, 34);
+        addWheel(g, -48, 31, 17, 34);
+        addWheel(g, 31, 31, 17, 34);
+        addWheel(g, -48, 52, 17, 30);
+        addWheel(g, 31, 52, 17, 30);
+
+        Rectangle chassis = rounded(-39, -76, 78, 151, 13,
+                paint(accent.darker().darker(), accent.darker()));
+        chassis.setStroke(Color.rgb(242, 249, 255, 0.72));
+        chassis.setStrokeWidth(1.7);
+        chassis.setEffect(new DropShadow(12, Color.rgb(0, 0, 0, 0.4)));
+        g.getChildren().add(chassis);
+
+        // Cargo box with raised rails, recessed panel and loading-door ribs.
+        Rectangle cargoBox = rounded(-35, -1, 70, 72, 5,
+                paint(Color.web("#34495a"), Color.web("#1b2a38")));
+        cargoBox.setStroke(Color.rgb(236, 245, 252, 0.8));
+        cargoBox.setStrokeWidth(1.6);
+        Rectangle cargoInset = rounded(-27, 7, 54, 57, 3,
+                paint(Color.web("#14212d"), Color.web("#263746")));
+        cargoInset.setStroke(Color.rgb(255, 255, 255, 0.18));
+        g.getChildren().addAll(cargoBox, cargoInset);
+        for (int y = 16; y <= 56; y += 10) {
+            Line rib = new Line(-23, y, 23, y);
+            rib.setStroke(Color.rgb(219, 232, 242, 0.22));
+            rib.setStrokeWidth(1.2);
+            g.getChildren().add(rib);
+        }
+        Line rearDoorSeam = new Line(0, 8, 0, 62);
+        rearDoorSeam.setStroke(Color.rgb(235, 245, 252, 0.22));
+        rearDoorSeam.setStrokeWidth(1);
+        g.getChildren().add(rearDoorSeam);
+
+        // Cab is visibly distinct from the cargo body.
+        Path cab = new Path(new MoveTo(-34, -69), new QuadCurveTo(0, -81, 34, -69),
+                new LineTo(37, -27), new QuadCurveTo(35, -12, 25, -7),
+                new LineTo(-25, -7), new QuadCurveTo(-35, -12, -37, -27),
+                new ClosePath());
+        cab.setFill(paint(accent, accent.brighter()));
+        cab.setStroke(Color.rgb(255, 255, 255, 0.72));
+        cab.setStrokeWidth(1.5);
+        g.getChildren().add(cab);
+
+        Path windshield = new Path(new MoveTo(-29, -61), new QuadCurveTo(0, -70, 29, -61),
+                new LineTo(27, -39), new QuadCurveTo(0, -31, -27, -39), new ClosePath());
+        windshield.setFill(paint(GLASS, Color.web("#3b6682")));
+        windshield.setStroke(Color.rgb(220, 243, 255, 0.78));
+        g.getChildren().add(windshield);
+        Line windshieldGlint = new Line(-19, -57, 13, -64);
+        windshieldGlint.setStroke(Color.rgb(255, 255, 255, 0.43));
+        windshieldGlint.setStrokeWidth(1.5);
+        g.getChildren().add(windshieldGlint);
+
+        Rectangle frontGrille = rounded(-20, -20, 40, 8, 3, Color.web("#101923"));
+        frontGrille.setStroke(Color.rgb(245, 249, 252, 0.45));
+        g.getChildren().add(frontGrille);
+        for (int x = -12; x <= 12; x += 8) {
+            Line grilleBar = new Line(x, -18, x, -14);
+            grilleBar.setStroke(Color.rgb(209, 222, 232, 0.65));
+            grilleBar.setStrokeWidth(1.1);
+            g.getChildren().add(grilleBar);
+        }
+
+        // Mirrors and bumpers make the front and rear ends easy to identify.
+        Rectangle leftMirror = rounded(-43, -42, 6, 14, 3, accent.brighter());
+        Rectangle rightMirror = rounded(37, -42, 6, 14, 3, accent.brighter());
+        Rectangle frontBumper = rounded(-34, -79, 68, 5, 2, Color.web("#c8d3dc"));
+        Rectangle rearBumper = rounded(-34, 72, 68, 5, 2, Color.web("#8d9aa6"));
+        g.getChildren().addAll(leftMirror, rightMirror, frontBumper, rearBumper);
+        addHeadlight(g, -30, -74, -1);
+        addHeadlight(g, 21, -74, 1);
+        addTailLight(g, -35, 67);
+        addTailLight(g, 24, 67);
+        addSideHighlight(g, -38, -1, accent.brighter());
+        addSideHighlight(g, 38, -1, accent.brighter());
     }
 
     private static void buildBike(Group g, Color accent) {

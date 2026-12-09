@@ -21,13 +21,14 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
-import javafx.scene.control.ProgressBar;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
@@ -169,17 +170,12 @@ public class SelectionView {
         innerCircuit.setStrokeWidth(1.2);
         innerCircuit.getStrokeDashArray().setAll(5.0, 12.0);
 
-        Circle glow = new Circle(6, Color.web("#42a5ff"));
-        glow.setLayoutX(Track.WIDTH - 105);
-        glow.setLayoutY(122);
-        glow.setEffect(new DropShadow(24, Color.web("#42a5ff")));
-
         Circle glowTwo = new Circle(4, Color.web("#ff4968"));
         glowTwo.setLayoutX(105);
         glowTwo.setLayoutY(Track.HEIGHT - 120);
         glowTwo.setEffect(new DropShadow(18, Color.web("#ff4968")));
 
-        backdrop.getChildren().addAll(base, circuit, innerCircuit, glow, glowTwo);
+        backdrop.getChildren().addAll(base, circuit, innerCircuit, glowTwo);
         return backdrop;
     }
 
@@ -216,9 +212,9 @@ public class SelectionView {
         private final Color accent;
         private final Label vehicleName = new Label();
         private final Label special = new Label();
-        private final ProgressBar speedBar = new ProgressBar();
-        private final ProgressBar accelerationBar = new ProgressBar();
-        private final ProgressBar handlingBar = new ProgressBar();
+        private final StatMeter speedStat;
+        private final StatMeter accelerationStat;
+        private final StatMeter handlingStat;
         private final StackPane artworkSlot = new StackPane();
         private final Button previous;
         private final Button next;
@@ -230,6 +226,9 @@ public class SelectionView {
             super(11);
             this.accent = accent;
             this.typeIndex = indexOf(initialType);
+            speedStat = new StatMeter("TOP SPEED", accent);
+            accelerationStat = new StatMeter("ACCELERATION", accent);
+            handlingStat = new StatMeter("HANDLING", accent);
             setAlignment(Pos.TOP_CENTER);
             setPadding(new Insets(17, 20, 16, 20));
             setPrefWidth(452);
@@ -273,10 +272,7 @@ public class SelectionView {
             HBox carousel = new HBox(8, previous, artworkSlot, next);
             carousel.setAlignment(Pos.CENTER);
 
-            VBox stats = new VBox(5,
-                    statRow("TOP SPEED", speedBar),
-                    statRow("ACCELERATION", accelerationBar),
-                    statRow("HANDLING", handlingBar));
+            VBox stats = new VBox(8, speedStat, accelerationStat, handlingStat);
             VBox.setVgrow(stats, javafx.scene.layout.Priority.NEVER);
 
             special.setWrapText(true);
@@ -335,27 +331,13 @@ public class SelectionView {
         private void showType(VehicleType type) {
             Vehicle vehicle = type.create();
             vehicleName.setText(type.toString());
-            speedBar.setProgress(clamp(vehicle.getTopSpeed() / MAX_SPEED));
-            accelerationBar.setProgress(clamp(vehicle.getAcceleration() / MAX_ACCELERATION));
-            handlingBar.setProgress(clamp(vehicle.getHandling()));
+            speedStat.update(vehicle.getTopSpeed() / (MAX_SPEED * 1.15),
+                    String.format(java.util.Locale.ROOT, "%.0f", vehicle.getTopSpeed()));
+            accelerationStat.update(vehicle.getAcceleration() / (MAX_ACCELERATION * 1.15),
+                    String.format(java.util.Locale.ROOT, "%.0f", vehicle.getAcceleration()));
+            handlingStat.update(vehicle.getHandling(),
+                    String.format(java.util.Locale.ROOT, "%.0f%%", vehicle.getHandling() * 100));
             special.setText("SPECIAL  /  " + vehicle.getSpecialEffect());
-        }
-
-        private HBox statRow(String title, ProgressBar bar) {
-            Label label = new Label(title);
-            label.setMinWidth(95);
-            label.setFont(Font.font("System", FontWeight.BOLD, 9));
-            label.setTextFill(Color.web("#8fa5b8"));
-            bar.setMaxWidth(Double.MAX_VALUE);
-            bar.setPrefHeight(9);
-
-            bar.setStyle("-fx-accent: " + colorHex(accent) + ";"
-                    + "-fx-control-inner-background: rgba(255,255,255,0.09);"
-                    + "-fx-background-radius: 8; -fx-border-radius: 8;");
-            HBox row = new HBox(12, label, bar);
-            row.setAlignment(Pos.CENTER_LEFT);
-            HBox.setHgrow(bar, javafx.scene.layout.Priority.ALWAYS);
-            return row;
         }
 
         private Button arrowButton(String symbol, String accessibleText) {
@@ -405,6 +387,49 @@ public class SelectionView {
 
             GroupHolder(javafx.scene.Group node) {
                 this.node = node;
+            }
+        }
+
+        /** Compact two-line metric with a custom accent-filled track and live value. */
+        private static final class StatMeter extends VBox {
+            private final DoubleProperty progress = new SimpleDoubleProperty();
+            private final Label value = new Label();
+
+            StatMeter(String title, Color accent) {
+                super(5);
+                Label name = new Label(title);
+                name.setFont(Font.font("Segoe UI", FontWeight.BOLD, 10));
+                name.setTextFill(Color.web("#c3d2df"));
+                name.setStyle("-fx-letter-spacing: 1px;");
+
+                value.setFont(Font.font("Segoe UI", FontWeight.BOLD, 11));
+                value.setTextFill(Color.web("#f4f8fc"));
+                HBox header = new HBox(name, spacer(), value);
+                header.setAlignment(Pos.CENTER_LEFT);
+
+                Pane track = new Pane();
+                track.setMinHeight(8);
+                track.setPrefHeight(8);
+                track.setMaxHeight(8);
+                track.setMaxWidth(Double.MAX_VALUE);
+                track.setStyle("-fx-background-color: rgba(3, 9, 16, 0.82);"
+                        + "-fx-background-radius: 99; -fx-border-color: rgba(255,255,255,0.10);"
+                        + "-fx-border-radius: 99;");
+
+                Rectangle fill = new Rectangle(0, 2, 0, 4);
+                fill.setArcWidth(4);
+                fill.setArcHeight(4);
+                fill.widthProperty().bind(track.widthProperty().multiply(progress));
+                fill.setFill(new LinearGradient(0, 0, 1, 0, true, CycleMethod.NO_CYCLE,
+                        new Stop(0, accent.darker()), new Stop(1, accent.brighter())));
+                fill.setEffect(new DropShadow(7, accent.deriveColor(0, 1, 1, 0.55)));
+                track.getChildren().add(fill);
+                getChildren().addAll(header, track);
+            }
+
+            void update(double fraction, String displayValue) {
+                progress.set(clamp(fraction));
+                value.setText(displayValue);
             }
         }
     }
