@@ -10,23 +10,23 @@ import Objects.TrackObject;
 
 public class Track {
 
-    public static final double WIDTH  = 1000;
-    public static final double HEIGHT = 700;
+    public static final double WIDTH  = 1600;
+    public static final double HEIGHT = 900;
 
-    private static final double ROAD_WIDTH   = 100;
-    private static final double GRASS_MARGIN = 28;
+    private static final double ROAD_WIDTH   = 120;
+    private static final double GRASS_MARGIN = 32;
     private static final int SAMPLES = 24;
     // Gate positions as a fraction of the lap. Chosen away from tight bends.
     private static final double[] GATE_FRACTIONS = { 0, 0.17, 0.33, 0.52, 0.67, 0.83 };
     private static final double GRID_BEHIND_LINE = 55;
-    private static final double GRID_SIDE = 22;
+    private static final double GRID_SIDE = 26;
 
     // Centre line of the road, driven in this order. Smoothed into a closed curve.
     private static final double[][] CONTROL = {
-        {300, 603}, {500, 605}, {740, 600}, {845, 572}, {900, 505}, {905, 415},
-        {885, 335}, {835, 270}, {760, 250}, {690, 262}, {630, 305}, {565, 335},
-        {500, 330}, {452, 288}, {430, 225}, {395, 172}, {335, 152}, {255, 190},
-        {165, 258}, {115, 355}, {112, 455}, {132, 530}, {185, 585}
+        {450, 780}, {780, 785}, {1150, 778}, {1340, 740}, {1450, 640}, {1465, 510},
+        {1420, 380}, {1320, 290}, {1170, 265}, {1030, 295}, {900, 350}, {780, 355},
+        {670, 310}, {560, 235}, {420, 215}, {280, 275}, {170, 390}, {150, 540},
+        {190, 670}, {290, 745}
     };
 
     private final double[] px;

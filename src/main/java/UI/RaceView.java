@@ -18,7 +18,6 @@ import javafx.animation.AnimationTimer;
 import javafx.geometry.Pos;
 import javafx.scene.Group;
 import javafx.scene.Node;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
@@ -41,8 +40,7 @@ public class RaceView {
     private final Runnable onMenu;
 
     private final Pane root = new Pane();
-    private final Scene scene = new Scene(root, Track.WIDTH, Track.HEIGHT);
-
+    
     private final InputHandler inputHandler = new InputHandler();
     private final Map<Vehicle, Group> vehicleNodes = new HashMap<>();
     private final Map<TrackObject, Node> objectNodes = new LinkedHashMap<>();
@@ -83,7 +81,7 @@ public class RaceView {
         };
     }
 
-    public Scene getScene() { return scene; }
+    public Pane getRoot() { return root; }
     public void start() { loop.start(); }
     public void stop() { loop.stop(); }
 
@@ -138,7 +136,7 @@ public class RaceView {
         root.getChildren().add(timerLabel);
 
         legend = TrackRenderer.createLegend();
-        legend.setLayoutX(470);
+        legend.setLayoutX(Track.WIDTH / 2 - 130);
         legend.setLayoutY(78);
         legend.setVisible(false);   // hidden until the player presses F8
         root.getChildren().add(legend);
@@ -190,8 +188,8 @@ public class RaceView {
     // ======================== keyboard ========================
 
     private void registerKeys() {
-        inputHandler.attachTo(scene);
-        scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+        inputHandler.attachTo(root);
+        root.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
             if (e.getCode() == KeyCode.F3) {
                 debug = !debug;
                 debugNodes.forEach(n -> n.setVisible(debug));
