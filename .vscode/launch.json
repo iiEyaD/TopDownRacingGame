@@ -3,6 +3,13 @@
   "configurations": [
     {
       "type": "java",
+      "name": "Main",
+      "request": "launch",
+      "mainClass": "Main",
+      "projectName": "com.team-TopDownRacingGame"
+    },
+    {
+      "type": "java",
       "name": "Run Racing Game",
       "request": "launch",
       "mainClass": "Launcher"
