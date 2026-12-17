@@ -18,7 +18,6 @@ import javafx.animation.AnimationTimer;
 import javafx.geometry.Pos;
 import javafx.scene.Group;
 import javafx.scene.Node;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
@@ -41,8 +40,7 @@ public class RaceView {
     private final Runnable onMenu;
 
     private final Pane root = new Pane();
-    private final Scene scene = new Scene(root, Track.WIDTH, Track.HEIGHT);
-
+    
     private final InputHandler inputHandler = new InputHandler();
     private final Map<Vehicle, Group> vehicleNodes = new HashMap<>();
     private final Map<TrackObject, Node> objectNodes = new LinkedHashMap<>();
@@ -58,6 +56,7 @@ public class RaceView {
     private final AnimationTimer loop;
     private boolean winnerShown;
     private boolean debug;
+    private Node legend;   // shown / hidden with F8
 
     public RaceView(RaceConfig config, Runnable onRestart, Runnable onMenu) {
         this.engine = new RaceEngine(config);
@@ -82,7 +81,7 @@ public class RaceView {
         };
     }
 
-    public Scene getScene() { return scene; }
+    public Pane getRoot() { return root; }
     public void start() { loop.start(); }
     public void stop() { loop.stop(); }
 
@@ -136,9 +135,17 @@ public class RaceView {
         timerLabel.setLayoutY(20);
         root.getChildren().add(timerLabel);
 
-        Label hint = new Label("F3: show checkpoints");
+        legend = TrackRenderer.createLegend();
+        legend.setLayoutX(Track.WIDTH / 2 - 130);
+        legend.setLayoutY(78);
+        legend.setVisible(false);   // hidden until the player presses F8
+        root.getChildren().add(legend);
+
+        Label hint = new Label("F3: show checkpoints    F8: show legend");
         hint.setTextFill(Color.web("#ffffff", 0.6));
-        hint.setLayoutX(Track.WIDTH / 2 - 70);
+        hint.setPrefWidth(Track.WIDTH);
+        hint.setAlignment(Pos.CENTER);
+        hint.setLayoutX(0);
         hint.setLayoutY(Track.HEIGHT - 28);
         root.getChildren().add(hint);
     }
@@ -181,11 +188,13 @@ public class RaceView {
     // ======================== keyboard ========================
 
     private void registerKeys() {
-        inputHandler.attachTo(scene);
-        scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+        inputHandler.attachTo(root);
+        root.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
             if (e.getCode() == KeyCode.F3) {
                 debug = !debug;
                 debugNodes.forEach(n -> n.setVisible(debug));
+            } else if (e.getCode() == KeyCode.F8) {
+                legend.setVisible(!legend.isVisible());
             } else if (e.getCode() == KeyCode.ESCAPE) {
                 stop();
                 onMenu.run();

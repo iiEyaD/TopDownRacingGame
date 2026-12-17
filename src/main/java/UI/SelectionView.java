@@ -9,26 +9,26 @@ import Models.Vehicle;
 import Models.VehicleType;
 import javafx.animation.Animation;
 import javafx.animation.FadeTransition;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
 import javafx.animation.ParallelTransition;
 import javafx.animation.Timeline;
 import javafx.animation.TranslateTransition;
-import javafx.animation.KeyFrame;
-import javafx.animation.KeyValue;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
+import javafx.scene.control.TextField;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.beans.property.DoubleProperty;
-import javafx.beans.property.SimpleDoubleProperty;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
@@ -51,7 +51,7 @@ public class SelectionView {
         this.onStart = onStart;
     }
 
-    public Scene createScene() {
+    public Pane createView() {
         StackPane screen = new StackPane();
         screen.setPrefSize(Track.WIDTH, Track.HEIGHT);
         screen.getChildren().add(createBackdrop());
@@ -126,7 +126,8 @@ public class SelectionView {
         start.setOnMousePressed(e -> start.setScaleY(0.97));
         start.setOnMouseReleased(e -> start.setScaleY(1.0));
         start.setOnAction(e -> onStart.accept(new RaceConfig(
-                playerOne.getSelectedType(), playerTwo.getSelectedType(), laps.getValue())));
+                playerOne.getSelectedType(), playerTwo.getSelectedType(), laps.getValue(),
+                playerOne.getPlayerName(), playerTwo.getPlayerName())));
 
         HBox footer = new HBox(24, lapPicker, start);
         footer.setAlignment(Pos.CENTER);
@@ -138,9 +139,10 @@ public class SelectionView {
         content.setMaxHeight(700);
         screen.getChildren().add(content);
 
-        Scene scene = new Scene(screen, Track.WIDTH, Track.HEIGHT);
-        attachAmbientMotion(scene);
-        return scene;
+        content.setScaleX(1.2);   // the screen is bigger now, so the menu grows with it
+        content.setScaleY(1.2);
+        attachAmbientMotion(screen);
+        return screen;
     }
 
     private Pane createBackdrop() {
@@ -179,26 +181,21 @@ public class SelectionView {
         return backdrop;
     }
 
-    private void attachAmbientMotion(Scene scene) {
+    private void attachAmbientMotion(StackPane screen) {
         if (ambientMotion != null)
             ambientMotion.stop();
-        Rectangle circuit = (Rectangle) ((Pane) ((StackPane) scene.getRoot())
+        Rectangle circuit = (Rectangle) ((Pane) screen
                 .getChildren().get(0)).getChildren().get(1);
         ambientMotion = new Timeline(
                 new KeyFrame(Duration.ZERO, new KeyValue(circuit.strokeDashOffsetProperty(), 0)),
                 new KeyFrame(Duration.seconds(24), new KeyValue(circuit.strokeDashOffsetProperty(), -120)));
         ambientMotion.setCycleCount(Animation.INDEFINITE);
-        scene.windowProperty().addListener((obs, oldWindow, window) -> {
-            if (window != null) {
-                window.showingProperty().addListener((o, wasShowing, isShowing) -> {
-                    if (isShowing)
-                        ambientMotion.play();
-                    else
-                        ambientMotion.stop();
-                });
-                if (window.isShowing())
-                    ambientMotion.play();
-            }
+        // play only while this screen is shown
+        screen.sceneProperty().addListener((obs, oldScene, scene) -> {
+            if (scene != null)
+                ambientMotion.play();
+            else
+                ambientMotion.stop();
         });
     }
 
@@ -209,7 +206,10 @@ public class SelectionView {
         private static final double MAX_ACCELERATION = Arrays.stream(TYPES)
                 .map(VehicleType::create).mapToDouble(Vehicle::getAcceleration).max().orElse(1);
 
+        private static final int MAX_NAME_LENGTH = 14;
+
         private final Color accent;
+        private final TextField nameField = new TextField();
         private final Label vehicleName = new Label();
         private final Label special = new Label();
         private final StatMeter speedStat;
@@ -242,10 +242,19 @@ public class SelectionView {
             Label index = new Label("DRIVER " + number);
             index.setFont(Font.font("System", FontWeight.BOLD, 10));
             index.setTextFill(Color.web("#8ea5b9"));
-            Label player = new Label(playerName);
-            player.setFont(Font.font("System", FontWeight.EXTRA_BOLD, 20));
-            player.setTextFill(accent);
-            VBox identity = new VBox(3, index, player);
+            // Editable name; left empty, the prompt text (e.g. "Player 1") is used.
+            nameField.setPromptText(playerName);
+            nameField.setFont(Font.font("System", FontWeight.EXTRA_BOLD, 20));
+            nameField.setPrefWidth(190);
+            nameField.setStyle("-fx-background-color: transparent; -fx-text-fill: " + colorHex(accent)
+                    + "; -fx-prompt-text-fill: " + colorHex(accent) + "88;"
+                    + "-fx-highlight-fill: " + colorHex(accent) + "55; -fx-padding: 0 0 2 0;"
+                    + "-fx-border-color: transparent transparent " + colorHex(accent)
+                    + "66 transparent; -fx-border-width: 0 0 1.5 0;");
+            nameField.textProperty().addListener((obs, old, text) -> {
+                if (text.length() > MAX_NAME_LENGTH) nameField.setText(old);
+            });
+            VBox identity = new VBox(3, index, nameField);
 
             Label controlBadge = new Label(controls);
             controlBadge.setFont(Font.font("System", FontWeight.BOLD, 10));
@@ -291,6 +300,11 @@ public class SelectionView {
 
         VehicleType getSelectedType() {
             return TYPES[typeIndex];
+        }
+
+        /** Typed name, or "" if left empty (RaceConfig then applies the default). */
+        String getPlayerName() {
+            return nameField.getText();
         }
 
         private void changeVehicle(int direction) {

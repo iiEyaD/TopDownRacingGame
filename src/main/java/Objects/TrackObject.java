@@ -21,6 +21,12 @@ public abstract class TrackObject {
     // Each subclass decides what happens to the vehicle
     public abstract void applyEffect(Vehicle v);
 
+    // Called by the engine for every vehicle, every frame.
+    // Default: apply the effect while the vehicle touches the object.
+    public void interact(Vehicle v) {
+        if (isTouching(v)) applyEffect(v);
+    }
+
     public boolean isTouching(Vehicle v) {
         return active && getBounds().intersects(v.getBounds());
     }
