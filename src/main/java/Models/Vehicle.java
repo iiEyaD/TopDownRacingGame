@@ -2,28 +2,29 @@ package Models;
 
 import Objects.Obstacle;
 import Objects.Rect;
+
 public abstract class Vehicle {
     public static final double HITBOX_SIZE = 26;
 
-    // ---- tuning constants (pixels / second) ----
-    private static final double REVERSE_RATIO = 0.4;       // max reverse speed = 40% of top speed
-    private static final double BOOST_SPEED_MULT = 1.5;
+    // tuning (pixels / second)
+    private static final double REVERSE_RATIO = 0.4;
+    private static final double BOOST_SPEED_MULT = 1.35;
     private static final double BOOST_ACCEL_MULT = 2.5;
-    private static final double OFFROAD_SPEED_MULT = 0.35;
-    private static final double FRICTION = 90;             // slow-down when no key is pressed
-    private static final double BRAKE_MULT = 2.5;          // braking is stronger than accelerating
+    private static final double OFFROAD_SPEED_MULT = 0.5;
+    private static final double FRICTION = 70;
+    private static final double BRAKE_MULT = 2.5;
     private static final double REVERSE_ACCEL_MULT = 0.6;
-    private static final double OVERSPEED_DECAY = 500;     // fall back to normal after boost / grass
-    private static final double TURN_RATE_DEG_PER_SEC = 200; // multiplied by handling (0..1)
-    private static final double FULL_STEER_SPEED = 80;     // below this speed steering is reduced
+    private static final double OVERSPEED_DECAY = 250;
+    private static final double TURN_RATE_DEG_PER_SEC = 170;
+    private static final double FULL_STEER_SPEED = 35;
 
-    // ---- identity / stats ----
+    // identity / stats
     private final String name;
     private final double topSpeed;
     private final double acceleration;
     private final double handling;
 
-    // ---- state ----
+    // state
     private double x, y;
     private double heading;          // degrees, 0 = facing east, 90 = facing south (screen coords)
     private double speed;
@@ -40,15 +41,10 @@ public abstract class Vehicle {
         this.handling = handling;
     }
 
-    // ================= abstract behaviour =================
-
-    /** Called when this vehicle hits an obstacle. Each vehicle type reacts differently. */
+    // Each vehicle type reacts to obstacles differently
     public abstract void onCollision(Obstacle obstacle);
 
-    /** Human readable description of this vehicle's special behaviour. */
     public abstract String getSpecialEffect();
-
-    // ================= protected helpers for subclasses =================
 
     protected void scaleSpeed(double factor) {
         speed *= factor;
@@ -58,9 +54,7 @@ public abstract class Vehicle {
         controlLossTimeLeft = Math.max(controlLossTimeLeft, seconds);
     }
 
-    // ================= driving actions =================
-
-    /** Speed grows GRADUALLY by acceleration * dt, never jumping to top speed. */
+    // speed grows gradually, never jumps to top speed
     public void accelerate(double dt) {
         double accel = acceleration * (isBoosted() ? BOOST_ACCEL_MULT : 1.0);
         double limit = currentTopSpeed();
@@ -69,7 +63,7 @@ public abstract class Vehicle {
         }
     }
 
-    /** Brakes while moving forward, then reverses (slowly). */
+    // brakes first, then reverses slowly
     public void brake(double dt) {
         if (speed > 0) {
             speed -= acceleration * BRAKE_MULT * dt;
@@ -79,17 +73,12 @@ public abstract class Vehicle {
         }
     }
 
-    /** No pedal pressed: friction slowly stops the vehicle. */
     public void coast(double dt) {
         if (speed > 0) speed = Math.max(0, speed - FRICTION * dt);
         else if (speed < 0) speed = Math.min(0, speed + FRICTION * dt);
     }
 
-    /**
-     * @param direction -1 = left, +1 = right, 0 = straight
-     * The handling value decides how fast the heading changes.
-     * Ignored while out of control (oil / crash): the vehicle keeps sliding.
-     */
+    // direction: -1 left, +1 right. Ignored while out of control.
     public void steer(int direction, double dt) {
         if (controlLossTimeLeft > 0 || direction == 0) return;
         double speedFactor = Math.min(1.0, Math.abs(speed) / FULL_STEER_SPEED);
@@ -98,14 +87,13 @@ public abstract class Vehicle {
                                       * speedFactor * sign * dt);
     }
 
-    /** Moves in the direction the vehicle is facing. */
     private void move(double dt) {
         double rad = Math.toRadians(heading);
         x += Math.cos(rad) * speed * dt;
         y += Math.sin(rad) * speed * dt;
     }
 
-    /** One full physics step, called by the RaceEngine every frame. */
+    // one physics step per frame
     public void update(double dt, PlayerInput in, boolean onRoad) {
         this.onRoad = onRoad;
 
@@ -113,7 +101,6 @@ public abstract class Vehicle {
         else if (in.isBrake() && !in.isAccelerate()) brake(dt);
         else coast(dt);
 
-        // return smoothly to normal after a boost ends / when on grass
         double limit = currentTopSpeed();
         if (speed > limit) speed = Math.max(limit, speed - OVERSPEED_DECAY * dt);
         double minSpeed = -topSpeed * REVERSE_RATIO * surfaceFactor();
@@ -138,9 +125,6 @@ public abstract class Vehicle {
         return ((deg % 360) + 360) % 360;
     }
 
-    // ================= setup / actions used by the engine and track objects =================
-
-    /** Puts the vehicle on the grid and resets all race progress. */
     public void placeAt(double x, double y, double heading) {
         this.x = x;
         this.y = y;
@@ -161,7 +145,6 @@ public abstract class Vehicle {
         loseControl(seconds);
     }
 
-    /** Called by the engine when a wall / island is hit. */
     public void hitWall(double speedFactor) {
         scaleSpeed(speedFactor);
     }
@@ -174,8 +157,6 @@ public abstract class Vehicle {
         lap++;
         nextCheckpoint = 0;
     }
-
-    // ================= getters / controlled setters =================
 
     public String getName() { return name; }
     public double getTopSpeed() { return topSpeed; }

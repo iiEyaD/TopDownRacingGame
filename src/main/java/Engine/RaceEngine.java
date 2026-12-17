@@ -1,7 +1,10 @@
 package Engine;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+
 import Models.Checkpoint;
 import Models.Player;
 import Models.RaceConfig;
@@ -10,11 +13,17 @@ import Models.Vehicle;
 import Objects.TrackObject;
 
 public class RaceEngine {
+
     private static final double COUNTDOWN_SECONDS = 3.0;
-    private static final double WALL_SPEED_FACTOR = 0.3; // hitting a wall cuts speed to 30%
+    private static final double WALL_IMPACT_FACTOR = 0.55;
+    private static final double WALL_BLEED_PER_SEC = 1.5;
+
     private final Track track = new Track();
     private final List<Player> players = new ArrayList<>();
+    private final Map<Vehicle, double[]> lastPosition = new HashMap<>();
+    private final Map<Vehicle, Boolean> touchingWall = new HashMap<>();
     private final int requiredLaps;
+
     private RaceState state = RaceState.COUNTDOWN;
     private double countdown = COUNTDOWN_SECONDS;
     private double raceTime;
@@ -30,15 +39,14 @@ public class RaceEngine {
         double[] s = track.startPosition(index);
         vehicle.placeAt(s[0], s[1], s[2]);
         players.add(new Player(name, vehicle));
+        lastPosition.put(vehicle, new double[] { vehicle.getX(), vehicle.getY() });
     }
 
-    // ================= one simulation step =================
     public void update(double dt) {
         switch (state) {
             case COUNTDOWN -> updateCountdown(dt);
             case RACING -> updateRacing(dt);
-            case FINISHED -> {
-                /* nothing moves */ }
+            case FINISHED -> { }
         }
     }
 
@@ -54,18 +62,30 @@ public class RaceEngine {
         raceTime += dt;
         for (Player p : players) {
             Vehicle v = p.getVehicle();
+            double[] prev = lastPosition.get(v);
+
             boolean onRoad = track.isOnRoad(v.getX(), v.getY());
             v.update(dt, p.getInput(), onRoad);
-            if (track.clampInside(v)) {
-                v.hitWall(WALL_SPEED_FACTOR);
-            }
+            handleWalls(v, dt);
             applyTrackObjects(v);
-            checkProgress(p);
+            checkProgress(p, prev[0], prev[1]);
+
+            prev[0] = v.getX();
+            prev[1] = v.getY();
         }
     }
 
-    // Polymorphism: the loop calls applyEffect on whatever the car touches,
-    // without checking the exact subclass (Obstacle / Boost / OilSpill).
+    // Full hit on first contact, then the speed bleeds off while the car scrapes the wall
+    private void handleWalls(Vehicle v, double dt) {
+        boolean hit = track.clampInside(v);
+        boolean wasTouching = touchingWall.getOrDefault(v, false);
+        if (hit) {
+            v.hitWall(wasTouching ? Math.max(0, 1 - WALL_BLEED_PER_SEC * dt) : WALL_IMPACT_FACTOR);
+        }
+        touchingWall.put(v, hit);
+    }
+
+    // Polymorphism: no checks on the exact subclass (Obstacle / Boost / OilSpill)
     private void applyTrackObjects(Vehicle v) {
         for (TrackObject o : track.getObjects()) {
             if (o.isTouching(v)) {
@@ -74,57 +94,39 @@ public class RaceEngine {
         }
     }
 
-    // In-order checkpoints: a lap counts only after all are crossed in sequence
-    // and the vehicle crosses the finish line (checkpoint 0) again.
-    private void checkProgress(Player p) {
+    // Gates 1..n-1 in order, then the finish line (gate 0). Only forward crossings count.
+    private void checkProgress(Player p, double fromX, double fromY) {
         Vehicle v = p.getVehicle();
-        List<Checkpoint> cps = track.getCheckpoints();
-        int next = v.getNextCheckpoint();
-        if (next < cps.size() && cps.get(next).isOn(v)) {
-            if (next == cps.size() - 1) {
-                // crossed the last gate: finished a lap, reset to checkpoint 0
-                v.completeLap();
-                if (v.getLap() >= requiredLaps && winner == null) {
-                    winner = p;
-                    p.setFinishTime(raceTime);
-                    state = RaceState.FINISHED;
-                }
-            } else {
-                v.advanceCheckpoint();
-            }
+        List<Checkpoint> gates = track.getCheckpoints();
+        int n = gates.size();
+        int step = v.getNextCheckpoint();
+        Checkpoint gate = gates.get((step + 1) % n);
+
+        if (!gate.crossed(fromX, fromY, v.getX(), v.getY())) return;
+
+        if (step < n - 1) {
+            v.advanceCheckpoint();
+            return;
+        }
+
+        v.completeLap();
+        if (v.getLap() >= requiredLaps && winner == null) {
+            winner = p;
+            p.setFinishTime(raceTime);
+            state = RaceState.FINISHED;
         }
     }
 
-    // ================= info for the UI =================
     public String getCountdownText() {
-        if (state != RaceState.COUNTDOWN)
-            return "";
+        if (state != RaceState.COUNTDOWN) return "";
         int n = (int) Math.ceil(countdown);
         return n <= 0 ? "GO!" : String.valueOf(n);
     }
 
-    public Track getTrack() {
-        return track;
-    }
-
-    public List<Player> getPlayers() {
-        return players;
-    }
-
-    public RaceState getState() {
-        return state;
-    }
-
-    public double getRaceTime() {
-        return raceTime;
-    }
-
-    public int getRequiredLaps() {
-        return requiredLaps;
-    }
-
-    public Player getWinner() {
-        return winner;
-    }
-
+    public Track getTrack()          { return track; }
+    public List<Player> getPlayers() { return players; }
+    public RaceState getState()      { return state; }
+    public double getRaceTime()      { return raceTime; }
+    public int getRequiredLaps()     { return requiredLaps; }
+    public Player getWinner()        { return winner; }
 }

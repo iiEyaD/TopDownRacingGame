@@ -6,12 +6,12 @@ import Objects.Obstacle;
 public class Bike extends Vehicle {
 
     public Bike() {
-        super("Bike", 330, 200, 0.85);
+        super("Bike", 220, 130, 0.95);
     }
 
     @Override
     public void onCollision(Obstacle obstacle) {
-        scaleSpeed(0.4);     // loses 60% speed
+        scaleSpeed(0.5);
     }
 
     @Override
