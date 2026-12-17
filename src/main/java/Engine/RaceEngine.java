@@ -31,8 +31,8 @@ public class RaceEngine {
 
     public RaceEngine(RaceConfig config) {
         this.requiredLaps = config.laps();
-        addPlayer("Player 1", config.player1().create(), 0);
-        addPlayer("Player 2", config.player2().create(), 1);
+        addPlayer(config.player1Name(), config.player1().create(), 0);
+        addPlayer(config.player2Name(), config.player2().create(), 1);
     }
 
     private void addPlayer(String name, Vehicle vehicle, int index) {

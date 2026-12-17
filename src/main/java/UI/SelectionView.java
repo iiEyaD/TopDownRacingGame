@@ -21,6 +21,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
+import javafx.scene.control.TextField;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
@@ -126,7 +127,8 @@ public class SelectionView {
         start.setOnMousePressed(e -> start.setScaleY(0.97));
         start.setOnMouseReleased(e -> start.setScaleY(1.0));
         start.setOnAction(e -> onStart.accept(new RaceConfig(
-                playerOne.getSelectedType(), playerTwo.getSelectedType(), laps.getValue())));
+                playerOne.getSelectedType(), playerTwo.getSelectedType(), laps.getValue(),
+                playerOne.getPlayerName(), playerTwo.getPlayerName())));
 
         HBox footer = new HBox(24, lapPicker, start);
         footer.setAlignment(Pos.CENTER);
@@ -209,7 +211,10 @@ public class SelectionView {
         private static final double MAX_ACCELERATION = Arrays.stream(TYPES)
                 .map(VehicleType::create).mapToDouble(Vehicle::getAcceleration).max().orElse(1);
 
+        private static final int MAX_NAME_LENGTH = 14;
+
         private final Color accent;
+        private final TextField nameField = new TextField();
         private final Label vehicleName = new Label();
         private final Label special = new Label();
         private final StatMeter speedStat;
@@ -242,10 +247,19 @@ public class SelectionView {
             Label index = new Label("DRIVER " + number);
             index.setFont(Font.font("System", FontWeight.BOLD, 10));
             index.setTextFill(Color.web("#8ea5b9"));
-            Label player = new Label(playerName);
-            player.setFont(Font.font("System", FontWeight.EXTRA_BOLD, 20));
-            player.setTextFill(accent);
-            VBox identity = new VBox(3, index, player);
+            // Editable name; left empty, the prompt text (e.g. "Player 1") is used.
+            nameField.setPromptText(playerName);
+            nameField.setFont(Font.font("System", FontWeight.EXTRA_BOLD, 20));
+            nameField.setPrefWidth(190);
+            nameField.setStyle("-fx-background-color: transparent; -fx-text-fill: " + colorHex(accent)
+                    + "; -fx-prompt-text-fill: " + colorHex(accent) + "88;"
+                    + "-fx-highlight-fill: " + colorHex(accent) + "55; -fx-padding: 0 0 2 0;"
+                    + "-fx-border-color: transparent transparent " + colorHex(accent)
+                    + "66 transparent; -fx-border-width: 0 0 1.5 0;");
+            nameField.textProperty().addListener((obs, old, text) -> {
+                if (text.length() > MAX_NAME_LENGTH) nameField.setText(old);
+            });
+            VBox identity = new VBox(3, index, nameField);
 
             Label controlBadge = new Label(controls);
             controlBadge.setFont(Font.font("System", FontWeight.BOLD, 10));
@@ -291,6 +305,11 @@ public class SelectionView {
 
         VehicleType getSelectedType() {
             return TYPES[typeIndex];
+        }
+
+        /** Typed name, or "" if left empty (RaceConfig then applies the default). */
+        String getPlayerName() {
+            return nameField.getText();
         }
 
         private void changeVehicle(int direction) {
