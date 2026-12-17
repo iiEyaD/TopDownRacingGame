@@ -136,6 +136,11 @@ public class RaceView {
         timerLabel.setLayoutY(20);
         root.getChildren().add(timerLabel);
 
+        Node legend = TrackRenderer.createLegend();
+        legend.setLayoutX(470);
+        legend.setLayoutY(78);
+        root.getChildren().add(legend);
+
         Label hint = new Label("F3: show checkpoints");
         hint.setTextFill(Color.web("#ffffff", 0.6));
         hint.setLayoutX(Track.WIDTH / 2 - 70);

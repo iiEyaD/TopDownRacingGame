@@ -1,5 +1,9 @@
 package UI;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
 import Models.Checkpoint;
 import Models.Track;
 import Models.VehicleType;
@@ -7,17 +11,27 @@ import Objects.Boost;
 import Objects.Obstacle;
 import Objects.OilSpill;
 import Objects.TrackObject;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Group;
 import javafx.scene.Node;
+import javafx.scene.control.Label;
 import javafx.scene.effect.DropShadow;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Ellipse;
 import javafx.scene.shape.Polygon;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.StrokeLineJoin;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
 
 public class TrackRenderer {
+
+    // ============ track ============
 
     public static Node buildBackground(Track track) {
         double[] xs = track.getPathX();
@@ -25,8 +39,15 @@ public class TrackRenderer {
         double road = track.getRoadWidth();
         double band = road + 2 * track.getGrassMargin();
 
-        Rectangle outside = new Rectangle(0, 0, Track.WIDTH, Track.HEIGHT);
-        outside.setFill(Color.web("#10261a"));
+        Rectangle ground = new Rectangle(0, 0, Track.WIDTH, Track.HEIGHT);
+        ground.setFill(Color.web("#215c2a"));
+
+        Polygon wall = ring(xs, ys, band + 12, Color.WHITE);
+        Polygon wallStripes = ring(xs, ys, band + 12, Color.web("#d32f2f"));
+        wallStripes.getStrokeDashArray().addAll(26.0, 26.0);
+
+        Polygon mow = ring(xs, ys, band - 6, Color.web("#37a043"));
+        mow.getStrokeDashArray().addAll(50.0, 50.0);
 
         Polygon curbs = ring(xs, ys, road + 14, Color.web("#d32f2f"));
         curbs.getStrokeDashArray().addAll(22.0, 22.0);
@@ -34,13 +55,17 @@ public class TrackRenderer {
         Polygon centre = ring(xs, ys, 3, Color.web("#ffffff", 0.55));
         centre.getStrokeDashArray().addAll(18.0, 22.0);
 
-        return new Group(outside,
-                ring(xs, ys, band + 10, Color.web("#cfd8dc")),
-                ring(xs, ys, band - 6, Color.web("#2e7d32")),
+        return new Group(ground,
+                trees(track),
+                wall, wallStripes,
+                ring(xs, ys, band - 6, Color.web("#2f8f3a")),
+                mow,
                 ring(xs, ys, road + 14, Color.WHITE),
                 curbs,
                 ring(xs, ys, road, Color.web("#3a3f44")),
                 centre,
+                arrows(track),
+                gridSlots(track),
                 finishLine(track.getCheckpoints().get(0), road));
     }
 
@@ -57,8 +82,42 @@ public class TrackRenderer {
         return p;
     }
 
+    // Arrows painted on the road show the driving direction
+    private static Node arrows(Track track) {
+        Group g = new Group();
+        int count = 14;
+        for (int k = 0; k < count; k++) {
+            double f = (k + 0.5) / count;
+            if (f < 0.04 || f > 0.96) continue;
+            double[] p = track.pointAt(track.getStartDistance() + f * track.getLength());
+            Polygon a = new Polygon(-9, -11, 8, 0, -9, 11, -3, 0);
+            a.setFill(Color.rgb(255, 255, 255, 0.28));
+            a.setTranslateX(p[0]);
+            a.setTranslateY(p[1]);
+            a.setRotate(Math.toDegrees(Math.atan2(p[3], p[2])));
+            g.getChildren().add(a);
+        }
+        return g;
+    }
+
+    private static Node gridSlots(Track track) {
+        Group g = new Group();
+        for (int i = 0; i < 2; i++) {
+            double[] s = track.startPosition(i);
+            Rectangle slot = new Rectangle(-24, -15, 48, 30);
+            slot.setFill(Color.TRANSPARENT);
+            slot.setStroke(Color.rgb(255, 255, 255, 0.55));
+            slot.setStrokeWidth(2);
+            slot.setTranslateX(s[0]);
+            slot.setTranslateY(s[1]);
+            slot.setRotate(s[2]);
+            g.getChildren().add(slot);
+        }
+        return g;
+    }
+
     private static Node finishLine(Checkpoint gate, double roadWidth) {
-        int rows = 12;
+        int rows = 10;
         double cell = roadWidth / rows;
         Group line = new Group();
         for (int r = 0; r < rows; r++) {
@@ -74,6 +133,52 @@ public class TrackRenderer {
         return line;
     }
 
+    // ============ scenery ============
+
+    private static Node trees(Track track) {
+        Random rnd = new Random(7);
+        double clear = track.getRoadWidth() / 2 + track.getGrassMargin() + 30;
+        List<double[]> placed = new ArrayList<>();
+        Group g = new Group();
+        for (int tries = 0; tries < 1200 && placed.size() < 50; tries++) {
+            double x = 20 + rnd.nextDouble() * (Track.WIDTH - 40);
+            double y = 20 + rnd.nextDouble() * (Track.HEIGHT - 40);
+            double r = 11 + rnd.nextDouble() * 8;
+            if (reserved(x, y)) continue;
+            if (track.distanceToCenter(x, y) < clear + r) continue;
+            boolean crowded = false;
+            for (double[] p : placed) {
+                if (Math.hypot(p[0] - x, p[1] - y) < p[2] + r + 10) { crowded = true; break; }
+            }
+            if (crowded) continue;
+            placed.add(new double[] { x, y, r });
+            g.getChildren().add(tree(x, y, r));
+        }
+        return g;
+    }
+
+    // Corners and top middle are used by the HUD, timer and legend
+    private static boolean reserved(double x, double y) {
+        return (y < 190 && (x < 270 || x > 730)) || (y < 175 && x > 380 && x < 740);
+    }
+
+    private static Node tree(double x, double y, double r) {
+        Ellipse shadow = new Ellipse(4, 6, r, r * 0.9);
+        shadow.setFill(Color.rgb(0, 0, 0, 0.3));
+        Circle shine = new Circle(r * 0.3, Color.web("#66bb6a", 0.8));
+        shine.setTranslateX(-r * 0.2);
+        shine.setTranslateY(-r * 0.2);
+        Group t = new Group(shadow,
+                new Circle(r, Color.web("#1b5e20")),
+                new Circle(r * 0.68, Color.web("#2e7d32")),
+                shine);
+        t.setTranslateX(x);
+        t.setTranslateY(y);
+        return t;
+    }
+
+    // ============ track objects ============
+
     public static Node createObjectNode(TrackObject o) {
         Node n;
         if (o instanceof Obstacle obs) n = obstacleNode(obs);
@@ -85,11 +190,18 @@ public class TrackRenderer {
         return n;
     }
 
+    // Obstacles get a red danger zone with a yellow dashed ring, so they stand out
     private static Node obstacleNode(Obstacle o) {
         double r = o.getWidth() / 2;
+
+        Circle zone = new Circle(r + 9, Color.web("#ff1744", 0.18));
+        zone.setStroke(Color.web("#ffd600"));
+        zone.setStrokeWidth(2.5);
+        zone.getStrokeDashArray().addAll(7.0, 5.0);
+
         Ellipse shadow = new Ellipse(2, 3, r, r);
         shadow.setFill(Color.rgb(0, 0, 0, 0.3));
-        Group g = new Group(shadow);
+        Group g = new Group(zone, shadow);
 
         switch (o.getType()) {
             case CONE -> {
@@ -154,6 +266,36 @@ public class TrackRenderer {
         sheen.setFill(Color.web("#7e9cff", 0.35));
         return new Group(a, b, c, sheen);
     }
+
+    // Small key that explains the three kinds of track object
+    public static Node createLegend() {
+        VBox box = new VBox(4,
+                legendRow(new Obstacle(0, 0, Obstacle.Type.BARREL), "Obstacle: slows you down"),
+                legendRow(new Boost(0, 0), "Boost: speed up"),
+                legendRow(new OilSpill(0, 0), "Oil: lose steering"));
+        box.setPadding(new Insets(6, 12, 6, 6));
+        box.setStyle("-fx-background-color: rgba(0,0,0,0.55); -fx-background-radius: 10;");
+        return box;
+    }
+
+    private static Node legendRow(TrackObject sample, String text) {
+        Node icon = createObjectNode(sample);
+        icon.setScaleX(0.7);
+        icon.setScaleY(0.7);
+        StackPane slot = new StackPane(new Group(icon));
+        slot.setMinSize(40, 34);
+        slot.setPrefSize(40, 34);
+
+        Label label = new Label(text);
+        label.setTextFill(Color.WHITE);
+        label.setFont(Font.font("System", FontWeight.BOLD, 14));
+
+        HBox row = new HBox(8, slot, label);
+        row.setAlignment(Pos.CENTER_LEFT);
+        return row;
+    }
+
+    // ============ vehicles ============
 
     // Garage artwork scaled down for the race. Artwork points up, heading 0 is east.
     public static Group createVehicleNode(VehicleType type, Color color) {
