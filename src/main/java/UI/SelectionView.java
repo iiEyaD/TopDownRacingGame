@@ -9,14 +9,15 @@ import Models.Vehicle;
 import Models.VehicleType;
 import javafx.animation.Animation;
 import javafx.animation.FadeTransition;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
 import javafx.animation.ParallelTransition;
 import javafx.animation.Timeline;
 import javafx.animation.TranslateTransition;
-import javafx.animation.KeyFrame;
-import javafx.animation.KeyValue;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -28,8 +29,6 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.beans.property.DoubleProperty;
-import javafx.beans.property.SimpleDoubleProperty;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
@@ -52,7 +51,7 @@ public class SelectionView {
         this.onStart = onStart;
     }
 
-    public Scene createScene() {
+    public Pane createView() {
         StackPane screen = new StackPane();
         screen.setPrefSize(Track.WIDTH, Track.HEIGHT);
         screen.getChildren().add(createBackdrop());
@@ -140,9 +139,10 @@ public class SelectionView {
         content.setMaxHeight(700);
         screen.getChildren().add(content);
 
-        Scene scene = new Scene(screen, Track.WIDTH, Track.HEIGHT);
-        attachAmbientMotion(scene);
-        return scene;
+        content.setScaleX(1.2);   // the screen is bigger now, so the menu grows with it
+        content.setScaleY(1.2);
+        attachAmbientMotion(screen);
+        return screen;
     }
 
     private Pane createBackdrop() {
@@ -181,26 +181,21 @@ public class SelectionView {
         return backdrop;
     }
 
-    private void attachAmbientMotion(Scene scene) {
+    private void attachAmbientMotion(StackPane screen) {
         if (ambientMotion != null)
             ambientMotion.stop();
-        Rectangle circuit = (Rectangle) ((Pane) ((StackPane) scene.getRoot())
+        Rectangle circuit = (Rectangle) ((Pane) screen
                 .getChildren().get(0)).getChildren().get(1);
         ambientMotion = new Timeline(
                 new KeyFrame(Duration.ZERO, new KeyValue(circuit.strokeDashOffsetProperty(), 0)),
                 new KeyFrame(Duration.seconds(24), new KeyValue(circuit.strokeDashOffsetProperty(), -120)));
         ambientMotion.setCycleCount(Animation.INDEFINITE);
-        scene.windowProperty().addListener((obs, oldWindow, window) -> {
-            if (window != null) {
-                window.showingProperty().addListener((o, wasShowing, isShowing) -> {
-                    if (isShowing)
-                        ambientMotion.play();
-                    else
-                        ambientMotion.stop();
-                });
-                if (window.isShowing())
-                    ambientMotion.play();
-            }
+        // play only while this screen is shown
+        screen.sceneProperty().addListener((obs, oldScene, scene) -> {
+            if (scene != null)
+                ambientMotion.play();
+            else
+                ambientMotion.stop();
         });
     }
 

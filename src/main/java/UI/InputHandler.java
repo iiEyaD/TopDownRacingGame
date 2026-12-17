@@ -5,7 +5,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 import Models.PlayerInput;
-import javafx.scene.Scene;
+import javafx.scene.Node;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 
@@ -38,23 +38,23 @@ public class InputHandler {
     }
 
     // Event FILTERS so arrow keys are not swallowed by JavaFX focus traversal.
-    public void attachTo(Scene scene) {
-        scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+    public void attachTo(Node node) {
+        node.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
             if (gameKeys.contains(e.getCode())) {
                 pressed.add(e.getCode());
                 e.consume();
             }
         });
-        scene.addEventFilter(KeyEvent.KEY_RELEASED, e -> {
+        node.addEventFilter(KeyEvent.KEY_RELEASED, e -> {
             if (gameKeys.contains(e.getCode())) {
                 pressed.remove(e.getCode());
                 e.consume();
             }
         });
         // If the window loses focus, release everything so no key gets stuck.
-        scene.windowProperty().addListener((obs, oldW, window) -> {
-            if (window != null) {
-                window.focusedProperty().addListener((o, was, focused) -> {
+        node.sceneProperty().addListener((obs, oldScene, scene) -> {
+            if (scene != null && scene.getWindow() != null) {
+                scene.getWindow().focusedProperty().addListener((o, was, focused) -> {
                     if (!focused) pressed.clear();
                 });
             }

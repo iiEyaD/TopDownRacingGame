@@ -153,7 +153,7 @@ public class TrackRenderer {
         double clear = track.getRoadWidth() / 2 + track.getGrassMargin() + 30;
         List<double[]> placed = new ArrayList<>();
         Group g = new Group();
-        for (int tries = 0; tries < 1200 && placed.size() < 50; tries++) {
+        for (int tries = 0; tries < 4000 && placed.size() < 110; tries++) {
             double x = 20 + rnd.nextDouble() * (Track.WIDTH - 40);
             double y = 20 + rnd.nextDouble() * (Track.HEIGHT - 40);
             double r = 11 + rnd.nextDouble() * 8;
@@ -172,7 +172,8 @@ public class TrackRenderer {
 
     // Corners and top middle are used by the HUD, timer and legend
     private static boolean reserved(double x, double y) {
-        return (y < 190 && (x < 270 || x > 730)) || (y < 175 && x > 380 && x < 740);
+        return (y < 190 && (x < 270 || x > Track.WIDTH - 270))
+                || (y < 175 && x > Track.WIDTH / 2 - 180 && x < Track.WIDTH / 2 + 180);
     }
 
     private static Node tree(double x, double y, double r) {
