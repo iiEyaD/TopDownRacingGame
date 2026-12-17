@@ -31,6 +31,18 @@ import javafx.scene.text.FontWeight;
 
 public class TrackRenderer {
 
+    // ============ track colours (change the look of the track here) ============
+    private static final Color GROUND       = Color.web("#d8b36a");   // sand
+    private static final Color WALL_BASE    = Color.WHITE;
+    private static final Color WALL_STRIPE  = Color.web("#1565c0");   // blue/white barrier
+    private static final Color RUNOFF       = Color.web("#c99a4b");   // run-off area, outer band
+    private static final Color RUNOFF_INNER = Color.web("#e6c783");   // run-off area, inner band
+    private static final Color MOW_STRIPE   = Color.web("#d2a95a");
+    private static final Color CURB_BASE    = Color.WHITE;
+    private static final Color CURB_STRIPE  = Color.web("#1565c0");
+    private static final Color ASPHALT      = Color.web("#2b2f3a");
+    private static final Color CENTER_LINE  = Color.web("#ffd54f", 0.7);
+
     // ============ track ============
 
     public static Node buildBackground(Track track) {
@@ -40,29 +52,30 @@ public class TrackRenderer {
         double band = road + 2 * track.getGrassMargin();
 
         Rectangle ground = new Rectangle(0, 0, Track.WIDTH, Track.HEIGHT);
-        ground.setFill(Color.web("#215c2a"));
+        ground.setFill(GROUND);
 
-        Polygon wall = ring(xs, ys, band + 12, Color.WHITE);
-        Polygon wallStripes = ring(xs, ys, band + 12, Color.web("#d32f2f"));
+        Polygon wall = ring(xs, ys, band + 12, WALL_BASE);
+        Polygon wallStripes = ring(xs, ys, band + 12, WALL_STRIPE);
         wallStripes.getStrokeDashArray().addAll(26.0, 26.0);
 
-        Polygon mow = ring(xs, ys, band - 6, Color.web("#37a043"));
+        Polygon mow = ring(xs, ys, band - 6, MOW_STRIPE);
         mow.getStrokeDashArray().addAll(50.0, 50.0);
 
-        Polygon curbs = ring(xs, ys, road + 14, Color.web("#d32f2f"));
+        Polygon curbs = ring(xs, ys, road + 14, CURB_STRIPE);
         curbs.getStrokeDashArray().addAll(22.0, 22.0);
 
-        Polygon centre = ring(xs, ys, 3, Color.web("#ffffff", 0.55));
+        Polygon centre = ring(xs, ys, 3, CENTER_LINE);
         centre.getStrokeDashArray().addAll(18.0, 22.0);
 
         return new Group(ground,
                 trees(track),
                 wall, wallStripes,
-                ring(xs, ys, band - 6, Color.web("#2f8f3a")),
+                ring(xs, ys, band, RUNOFF),
+                ring(xs, ys, band - 6, RUNOFF_INNER),
                 mow,
-                ring(xs, ys, road + 14, Color.WHITE),
+                ring(xs, ys, road + 14, CURB_BASE),
                 curbs,
-                ring(xs, ys, road, Color.web("#3a3f44")),
+                ring(xs, ys, road, ASPHALT),
                 centre,
                 arrows(track),
                 gridSlots(track),
@@ -165,12 +178,12 @@ public class TrackRenderer {
     private static Node tree(double x, double y, double r) {
         Ellipse shadow = new Ellipse(4, 6, r, r * 0.9);
         shadow.setFill(Color.rgb(0, 0, 0, 0.3));
-        Circle shine = new Circle(r * 0.3, Color.web("#66bb6a", 0.8));
+        Circle shine = new Circle(r * 0.3, Color.web("#9ccc65", 0.8));
         shine.setTranslateX(-r * 0.2);
         shine.setTranslateY(-r * 0.2);
         Group t = new Group(shadow,
-                new Circle(r, Color.web("#1b5e20")),
-                new Circle(r * 0.68, Color.web("#2e7d32")),
+                new Circle(r, Color.web("#33691e")),
+                new Circle(r * 0.68, Color.web("#558b2f")),
                 shine);
         t.setTranslateX(x);
         t.setTranslateY(y);

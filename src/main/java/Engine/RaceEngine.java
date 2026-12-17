@@ -85,12 +85,11 @@ public class RaceEngine {
         touchingWall.put(v, hit);
     }
 
-    // Polymorphism: no checks on the exact subclass (Obstacle / Boost / OilSpill)
+    // Polymorphism: no checks on the exact subclass (Obstacle / Boost / OilSpill).
+    // Each object decides in interact() when its effect applies.
     private void applyTrackObjects(Vehicle v) {
         for (TrackObject o : track.getObjects()) {
-            if (o.isTouching(v)) {
-                o.applyEffect(v);
-            }
+            o.interact(v);
         }
     }
 

@@ -58,6 +58,7 @@ public class RaceView {
     private final AnimationTimer loop;
     private boolean winnerShown;
     private boolean debug;
+    private Node legend;   // shown / hidden with F8
 
     public RaceView(RaceConfig config, Runnable onRestart, Runnable onMenu) {
         this.engine = new RaceEngine(config);
@@ -136,14 +137,17 @@ public class RaceView {
         timerLabel.setLayoutY(20);
         root.getChildren().add(timerLabel);
 
-        Node legend = TrackRenderer.createLegend();
+        legend = TrackRenderer.createLegend();
         legend.setLayoutX(470);
         legend.setLayoutY(78);
+        legend.setVisible(false);   // hidden until the player presses F8
         root.getChildren().add(legend);
 
-        Label hint = new Label("F3: show checkpoints");
+        Label hint = new Label("F3: show checkpoints    F8: show legend");
         hint.setTextFill(Color.web("#ffffff", 0.6));
-        hint.setLayoutX(Track.WIDTH / 2 - 70);
+        hint.setPrefWidth(Track.WIDTH);
+        hint.setAlignment(Pos.CENTER);
+        hint.setLayoutX(0);
         hint.setLayoutY(Track.HEIGHT - 28);
         root.getChildren().add(hint);
     }
@@ -191,6 +195,8 @@ public class RaceView {
             if (e.getCode() == KeyCode.F3) {
                 debug = !debug;
                 debugNodes.forEach(n -> n.setVisible(debug));
+            } else if (e.getCode() == KeyCode.F8) {
+                legend.setVisible(!legend.isVisible());
             } else if (e.getCode() == KeyCode.ESCAPE) {
                 stop();
                 onMenu.run();
