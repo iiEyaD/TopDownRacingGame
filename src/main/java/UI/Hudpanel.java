@@ -19,6 +19,8 @@ public class HudPanel extends VBox {
     private final Label speedLabel = new Label();
     private final ProgressBar speedBar = new ProgressBar(0);
     private final Label statusLabel = new Label();
+    private final Label boostLabel = new Label(" ");
+    private final ProgressBar boostBar = new ProgressBar(0);
 
     public HudPanel(Player player, Color accent) {
         super(6);
@@ -37,7 +39,14 @@ public class HudPanel extends VBox {
         statusLabel.setTextFill(Color.GOLD);
         speedBar.setPrefWidth(200);
 
-        getChildren().addAll(header, lapLabel, speedLabel, speedBar, statusLabel);
+        boostLabel.setTextFill(Color.ORANGE);
+        boostLabel.setFont(Font.font(14));
+        boostBar.setPrefWidth(200);
+        boostBar.setStyle("-fx-accent: orange;");
+        boostLabel.setVisible(false);
+        boostBar.setVisible(false);   // stays in the layout, so the panel does not jump
+
+        getChildren().addAll(header, lapLabel, speedLabel, speedBar, statusLabel, boostLabel, boostBar);
     }
 
     public void update(Player player, int totalLaps) {
@@ -50,6 +59,15 @@ public class HudPanel extends VBox {
         if (v.isOutOfControl()) statusLabel.setText("SKIDDING!");
         else if (v.isBoosted()) statusLabel.setText("BOOST!");
         else statusLabel.setText(" ");
+
+        // Boost bar: full when the boost starts, empties as it runs out
+        boolean boosted = v.isBoosted();
+        boostLabel.setVisible(boosted);
+        boostBar.setVisible(boosted);
+        if (boosted) {
+            boostLabel.setText(String.format(Locale.ROOT, "Boost: %.1fs", v.getBoostTimeLeft()));
+            boostBar.setProgress(v.getBoostFraction());
+        }
     }
 
     // mm:ss.xx

@@ -32,6 +32,7 @@ public abstract class Vehicle {
     private int lap;                 // completed laps
     private int nextCheckpoint;      // index of the checkpoint to cross next
     private double boostTimeLeft;
+    private double boostDuration;    // length of the last boost, used by the HUD bar
     private double controlLossTimeLeft;
 
     protected Vehicle(String name, double topSpeed, double acceleration, double handling) {
@@ -134,11 +135,13 @@ public abstract class Vehicle {
         this.lap = 0;
         this.nextCheckpoint = 0;
         this.boostTimeLeft = 0;
+        this.boostDuration = 0;
         this.controlLossTimeLeft = 0;
     }
 
     public void applyBoost(double seconds) {
         boostTimeLeft = Math.max(boostTimeLeft, seconds);
+        boostDuration = Math.max(boostDuration, boostTimeLeft);
     }
 
     public void startSkid(double seconds) {
@@ -171,6 +174,11 @@ public abstract class Vehicle {
     public int getNextCheckpoint() { return nextCheckpoint; }
 
     public boolean isBoosted() { return boostTimeLeft > 0; }
+    public double getBoostTimeLeft() { return boostTimeLeft; }
+    // 1.0 = boost just started, 0.0 = boost over
+    public double getBoostFraction() {
+        return boostDuration > 0 ? Math.min(1.0, boostTimeLeft / boostDuration) : 0;
+    }
     public boolean isOutOfControl() { return controlLossTimeLeft > 0; }
 
     public Rect getBounds() { return Rect.centered(x, y, HITBOX_SIZE, HITBOX_SIZE); }
