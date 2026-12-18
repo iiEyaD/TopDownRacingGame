@@ -2,7 +2,7 @@ package Models;
 
 import Objects.Obstacle;
 
-// High speed, high acceleration, medium handling. Loses control on obstacles.
+// High speed, high acceleration, medium handling. Obstacles slow it down noticeably.
 public class SportsCar extends Vehicle {
 
     public SportsCar() {
@@ -11,12 +11,11 @@ public class SportsCar extends Vehicle {
 
     @Override
     public void onCollision(Obstacle obstacle) {
-        scaleSpeed(0.7);
-        loseControl(0.5);
+        scaleSpeed(0.55);   // slows the car; steering stays under the player's control
     }
 
     @Override
     public String getSpecialEffect() {
-        return "Fast, but slides out of control on obstacles";
+        return "Fast, but obstacles cost a lot of speed";
     }
 }
