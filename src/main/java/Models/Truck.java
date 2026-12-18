@@ -2,7 +2,7 @@ package Models;
 
 import Objects.Obstacle;
 
-// Low speed, low acceleration, low handling. Obstacles barely slow it down.
+// Low speed, low acceleration, low handling. Obstacles slow it less than other vehicles.
 public class Truck extends Vehicle {
 
     public Truck() {
@@ -11,11 +11,11 @@ public class Truck extends Vehicle {
 
     @Override
     public void onCollision(Obstacle obstacle) {
-        scaleSpeed(0.9);
+        scaleSpeed(0.65);
     }
 
     @Override
     public String getSpecialEffect() {
-        return "Heavy: obstacles barely slow it down";
+        return "Heavy: obstacles slow it less than other vehicles";
     }
 }
